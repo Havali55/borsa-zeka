@@ -14,6 +14,12 @@ Canlı BIST verisi, 15 MCP aracı ve çok ajanlı bir yatırım komitesi, doğru
 
 [English](README.md) · **Türkçe**
 
+<p>
+  <img src="docs/images/demo.gif" width="860" alt="Demo: eklentiyi kur, /borsa:hisse THYAO ile terminal grafikli tek hisse analizi, ardından /borsa:komite TUPRS ile dört uzman alt ajanın paralel çalıştığı yatırım komitesi" />
+</p>
+
+<sub>Gerçek çıktılar, hızlandırılmış · <a href="https://github.com/Havali55/borsa-zeka/releases/download/v1.0.0/borsa-zeka-demo.mp4">50 saniyelik tam video (MP4, 1080p)</a></sub>
+
 </div>
 
 ---

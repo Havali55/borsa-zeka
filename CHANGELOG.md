@@ -1,5 +1,12 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış
+
+- Claude Dizini için hafif varyant `plugin-dizin/` (yalnızca uzak MCP, ajanlar ve komutlar; `npm run plugin:dizin` ile üretilir).
+- Profil/portföy adımları, araç yoksa (uzak sürüm) atlanır.
+- `PRIVACY.md` gizlilik politikası.
+- Demo videosu ve GIF (`docs/video/`: sahne + bağımlılıksız kare kare render betiği), gerçek çıktı örneği `docs/examples/THYAO-hisse.md`.
+
 ## 1.0.0 — 2026-12-02
 
 İlk sürüm.

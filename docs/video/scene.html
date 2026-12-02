@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<title>Borsa Zekâ demo</title>
+<!--
+  Demo videosu sahnesi. Görüntü tamamen render(t) fonksiyonunun çıktısıdır (t saniye);
+  render.mjs her kare için render(t) çağırıp ekran görüntüsü alır. Terminal içerikleri
+  docs/examples/ altındaki gerçek çıktılardan alınmıştır.
+-->
+<style>
+  :root { --bg:#0b0f14; --panel:#11161d; --line:#1e2630; --fg:#d7dde5; --dim:#7d8896; --acc:#e8a33d; --grn:#3fb950; --red:#f85149; --blu:#58a6ff; --pur:#bc8cff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:1280px; height:720px; overflow:hidden; background:var(--bg); color:var(--fg); font-family:"Segoe UI", system-ui, sans-serif; }
+  .scene { position:absolute; inset:0; opacity:0; }
+  .center { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  h1 { font-size:68px; font-weight:700; letter-spacing:-1px; }
+  h1 .a { color:var(--acc); }
+  .sub { font-size:26px; color:var(--fg); margin-top:14px; }
+  .sub2 { font-size:18px; color:var(--dim); margin-top:8px; }
+  .chips { display:flex; gap:12px; margin-top:30px; }
+  .chip { border:1px solid var(--line); background:var(--panel); padding:8px 16px; border-radius:999px; font-size:17px; }
+  .logo { width:110px; height:110px; border-radius:24px; margin-bottom:24px; }
+  /* terminal */
+  .term { position:absolute; left:50px; top:36px; width:1180px; height:560px; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .bar { height:34px; background:#0d1218; border-bottom:1px solid var(--line); display:flex; align-items:center; padding:0 14px; gap:8px; font-size:13px; color:var(--dim); }
+  .dot { width:12px; height:12px; border-radius:50%; background:#30363d; }
+  .bar .t { margin-left:12px; }
+  .screen { position:absolute; top:34px; left:0; right:0; bottom:0; overflow:hidden; padding:14px 20px; }
+  .lines { font-family:"Cascadia Mono", Consolas, monospace; font-size:14.5px; line-height:19px; white-space:pre; }
+  .p { color:var(--acc); } .d { color:var(--dim); } .g { color:var(--grn); } .r { color:var(--red); } .b { color:var(--blu); } .v { color:var(--pur); } .w { color:#fff; font-weight:700; }
+  .cursor { display:inline-block; width:9px; height:17px; background:var(--fg); vertical-align:-3px; }
+  /* altyazı */
+  .cap { position:absolute; left:0; right:0; bottom:26px; text-align:center; }
+  .cap .tr { font-size:27px; font-weight:600; }
+  .cap .en { font-size:17px; color:var(--dim); margin-top:4px; }
+  .cap .tag { display:inline-block; background:var(--acc); color:#111; font-size:14px; font-weight:700; padding:2px 10px; border-radius:6px; margin-right:10px; vertical-align:4px; }
+  /* web */
+  .shot { position:absolute; left:140px; top:40px; width:1000px; height:560px; object-fit:cover; object-position:top; border-radius:12px; border:1px solid var(--line); box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .cmd { font-family:"Cascadia Mono", Consolas, monospace; font-size:24px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 24px; margin-top:16px; }
+  .cmd .p { margin-right:10px; }
+  .url { font-size:30px; color:var(--blu); margin-top:30px; font-weight:600; }
+  .disc { font-size:16px; color:var(--dim); margin-top:26px; }
+</style>
+</head>
+<body>
+
+<div class="scene center" id="s0">
+  <img class="logo" src="../../plugin/.claude-plugin/icon.png" alt="" />
+  <h1>Borsa <span class="a">Zekâ</span></h1>
+  <div class="sub">Claude Code'u Borsa İstanbul analistine dönüştürür</div>
+  <div class="sub2">Turns Claude Code into a Borsa Istanbul (BIST) analyst</div>
+  <div class="chips"><span class="chip">MCP · 15 araç</span><span class="chip">4 uzman alt ajan</span><span class="chip">/borsa:* komutları</span><span class="chip">Açık kaynak · MIT</span></div>
+</div>
+
+<div class="scene" id="sT">
+  <div class="term"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t" id="ttl">claude — borsa</span></div>
+    <div class="screen"><div class="lines" id="out"></div></div></div>
+  <div class="cap" id="cap"></div>
+</div>
+
+<div class="scene" id="sW">
+  <img class="shot" id="w0" src="../images/hisse.png" alt="" />
+  <img class="shot" id="w1" src="../images/tarayici.png" alt="" />
+  <img class="shot" id="w2" src="../images/strateji.png" alt="" />
+  <div class="cap"><div class="tr"><span class="tag">WEB</span>Aynı motor, görsel eşlikçi: grafik, tarayıcı, backtest</div><div class="en">Same engine, visual companion: charts, screener, backtests</div></div>
+</div>
+
+<div class="scene center" id="sE">
+  <img class="logo" src="../../plugin/.claude-plugin/icon.png" alt="" style="width:84px;height:84px;margin-bottom:16px" />
+  <h1 style="font-size:52px">Borsa <span class="a">Zekâ</span></h1>
+  <div class="cmd"><span class="p">&gt;</span>/plugin marketplace add Havali55/borsa-zeka</div>
+  <div class="cmd"><span class="p">&gt;</span>/plugin install borsa@borsa-zeka</div>
+  <div class="url">github.com/Havali55/borsa-zeka</div>
+  <div class="disc">Açık kaynak (MIT) · Veriler ≈15 dk gecikmeli · Yatırım tavsiyesi değildir / Not investment advice</div>
+</div>
+
+<script>
+// ---------- yardımcılar ----------
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+// Satır biçimi: [sınıf, metin] parçaları dizisi ya da düz metin.
+const L = (...parts) => parts;
+function lineHtml(l) {
+  if (typeof l === "string") return esc(l);
+  return l.map((p) => (typeof p === "string" ? esc(p) : `<span class="${p[0]}">${esc(p[1])}</span>`)).join("");
+}
+function lineText(l) { return typeof l === "string" ? l : l.map((p) => (typeof p === "string" ? p : p[1])).join(""); }
+function truncLine(l, n) { // ilk n karakter (yazma efekti)
+  if (typeof l === "string") return l.slice(0, n);
+  const out = []; let left = n;
+  for (const p of l) { const s = typeof p === "string" ? p : p[1]; if (left <= 0) break; const c = s.slice(0, left); out.push(typeof p === "string" ? c : [p[0], c]); left -= c.length; }
+  return out;
+}
+
+// ---------- gerçek çıktılar (docs/examples/THYAO-hisse.md, TUPRS-yatirim-komitesi.md) ----------
+const CHART = [
+" 348,25 │             ▇█                                                         ",
+"        │             ██▄                                                        ",
+"        │          ▄ ▇███▇▃▁                                               ▁     ",
+"        │·····▆▁▇▅▅█▆███████·····▄········································▂█····· ◂ Direnç 324,25",
+"        │     ███████████████ ▅  █                                      ▁████  ▂▄",
+"        │·····███████████████▇█▇███··▁····▂▁···························██████▅▃██ ◂ Destek 312,5",
+"        │·····█████████████████████▇▁█▁▂▂▁██▂··▆·······················██████████ ◂ Destek 304,13",
+" 296,96 │██▅▄ ███████████████████████████████ ▃█▇▃  ▁▆                ▇██████████",
+"        │████████████████████████████████████▆████ ▄██▅▆ ▇▅          ▆███████████",
+"        │█████████████████████████████████████████▇█████▅██▆██       ████████████",
+"        │█████████████████████████████████████████████████████▅      ████████████",
+" 252,50 │████████████████████████████████████████████████████████▇▂▁████████████",
+"        └────────────────────────────────────────────────────────────────────────",
+"         02 Haz 26                                                      02 Ara 26",
+];
+const chartLine = (s) => { const i = s.indexOf("◂"); return i < 0 ? L(["g", s]) : L(["g", s.slice(0, i)], ["p", s.slice(i)]); };
+
+const HISSE_OUT = [
+  L(["w", "THYAO · 317,50 ₺ (-0,55%) — +38 Al"]),
+  L(["d", "[──────────│"], ["g", "━━━●"], ["d", "──────]"], " ", ["g", "+38 Al"]),
+  "",
+  L(["w", "Görüş: "], "Skor +38 ile \"Al\" bölgesinde. Bunu en çok trend taşıyor: alt skoru 67, kısa, orta ve"),
+  "uzun vadede yükseliş var, ADX 28. Momentum (22) ve hacim (29) daha zayıf; son 1 ayda gelen",
+  "%19,8'lik yükselişten sonra hisse soluklanıyor.",
+  "",
+  L(["d", "THYAO · 6mo · son 317,5 (dönem +%5,8) · skor +38 Al"]),
+  ...CHART.map(chartLine),
+  "",
+  L(["w", "Seviyeler  "], "Direnç 324,25 · 333,92 (güçlü)   Destek 312,50 · 304,13 (güçlü)   ATR stop 298,95"),
+  L(["w", "Temel      "], "PD/DD 0,37 · ileri F/K 4,4 · FD/FAVÖK 4,25 · 14 analist ort. hedef 456,81 ₺"),
+  L(["w", "Risk       "], "Yıllık volatilite %33,6 · beta 0,96 · 1 yıllık maks. düşüş -%30,5 · VaR(95) -%3,11"),
+  L(["w", "Gündem     "], "4 güncel haber — hiçbiri operasyonel değil, hepsi hisseye olan ilgiyi gösteriyor."),
+  "",
+  L(["d", "Yatırım tavsiyesi değildir."]),
+];
+
+const AGENTS = [
+  ["teknik-analist", "trend, momentum, destek/direnç, strateji testi", 7, "Nötr", 55, "d"],
+  ["temel-analist", "F/K, PD/DD, FD/FAVÖK, kârlılık, rakipler", 5, "Olumlu", 60, "g"],
+  ["haber-analisti", "KAP, haberler, makro (TCMB, Brent, kur)", 6, "Olumlu", 62, "g"],
+  ["risk-yoneticisi", "ayı tezi, volatilite, korelasyon, pozisyon", 6, "Nötr", 55, "d"],
+];
+// Hizalı tablo: sütun genişlikleri içerikten hesaplanır (kenarlıksız, Claude Code'un sade tablo görünümü).
+function table(head, rows) {
+  const txt = (c) => (Array.isArray(c) ? c[1] : c);
+  const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => txt(r[i]).length)));
+  const cell = (c, i) => (Array.isArray(c) ? [c[0] || "", txt(c).padEnd(w[i] + 3)] : txt(c).padEnd(w[i] + 3));
+  const out = [L(...head.map((h, i) => ["w", h.padEnd(w[i] + 3)]))];
+  out.push(L(["d", w.map((x) => "─".repeat(x)).join("   ")]));
+  rows.forEach((r) => out.push(L(...r.map(cell))));
+  return out;
+}
+const VERDICT = [
+  L(["w", "TUPRS — Yatırım Komitesi Kararı: "], ["p", "Tut · güven %60"]),
+  "",
+  ...table(
+    ["Uzman", "Duruş", "İnanç", "Gerekçe"],
+    [
+      ["Teknik analist", ["", "Nötr"], "55", "SMA50 altında düşen tepeler, hacim teyidi yok"],
+      ["Temel analist", ["g", "Olumlu"], "60", "ROE %28, FD/FAVÖK 2,7, güçlü serbest nakit akışı"],
+      ["Haber analisti", ["g", "Olumlu"], "62", "Çeyrek beklentiyi aştı, marj rehberliği yükseldi"],
+      ["Risk yöneticisi", ["", "Nötr"], "55", "Volatilite %40, hedefe göre ödül/risk 1,16"],
+    ],
+  ),
+  "",
+  L(["w", "Ağırlıklı yargı: "], "tez sağlam ama zamanlama teyitli değil — senaryolar, seviyeler ve risk planıyla tam rapor."),
+  L(["d", "Gerçek çıktı: docs/examples/TUPRS-yatirim-komitesi.md · Yatırım tavsiyesi değildir."]),
+];
+
+// ---------- zaman çizelgesi (saniye) ----------
+const T = { title: [0, 4.5], install: [4.5, 10.5], hisse: [10.5, 22.5], komite: [22.5, 37.5], web: [37.5, 45], end: [45, 51.5] };
+const DURATION = 51.5;
+window.DURATION = DURATION;
+
+function fade(t, [a, b], f = 0.5) { return Math.min(ease((t - a) / f), ease((b - t) / f)); }
+// İnsan gibi yazma: karakter aralıkları deterministik olarak ±%45 oynar, boşluk ve '/' sonrası kısa duraksama.
+function typed(t, start, text, cps = 22) {
+  let at = start, n = 0;
+  for (let i = 0; i < text.length; i++) {
+    const h = Math.abs(Math.sin((i + 1) * 12.9898 + text.length * 78.233) * 43758.5453) % 1;
+    at += (1 / cps) * (0.55 + 0.9 * h) + (text[i - 1] === " " || text[i - 1] === "/" ? 0.05 : 0);
+    if (t >= at) n = i + 1; else break;
+  }
+  return text.slice(0, n);
+}
+function typedEnd(start, text, cps = 22) { // yazmanın bittiği an
+  let at = start;
+  for (let i = 0; i < text.length; i++) {
+    const h = Math.abs(Math.sin((i + 1) * 12.9898 + text.length * 78.233) * 43758.5453) % 1;
+    at += (1 / cps) * (0.55 + 0.9 * h) + (text[i - 1] === " " || text[i - 1] === "/" ? 0.05 : 0);
+  }
+  return at;
+}
+const spin = "◐◓◑◒";
+
+function prompt(cmd, shown, cursor) {
+  return L(["p", "> "], ["w", shown]).concat(cursor ? [["", ""]] : []);
+}
+
+function caption(tag, tr, en) {
+  return `<div class="tr">${tag ? `<span class="tag">${tag}</span>` : ""}${esc(tr)}</div><div class="en">${esc(en)}</div>`;
+}
+
+function termFrame(t) {
+  const lines = []; let cap = ""; let title = "claude — ~/borsa";
+  const cur = Math.floor(t * 2) % 2 === 0;
+  if (t < T.install[1]) {
+    const c1 = "/plugin marketplace add Havali55/borsa-zeka", c2 = "/plugin install borsa@borsa-zeka";
+    const s = T.install[0] + 0.4;
+    lines.push(L(["p", "> "], ["w", typed(t, s, c1, 30)]));
+    const e1 = typedEnd(s, c1, 30) + 0.45;
+    if (t > e1) lines.push(L(["g", "✔ "], "Marketplace eklendi: borsa-zeka"), "");
+    const s2 = e1 + 0.5;
+    if (t > s2) lines.push(L(["p", "> "], ["w", typed(t, s2, c2, 30)]));
+    const e2 = typedEnd(s2, c2, 30) + 0.5;
+    if (t > e2) lines.push(L(["g", "✔ "], "borsa kuruldu — 15 MCP aracı · 4 uzman alt ajan · 9 komut"), L(["d", "  Canlı BIST verisi (≈15 dk gecikmeli) · API anahtarı gerekmez"]));
+    cap = caption("1", "Tek komutla kurulum", "One-line install from the plugin marketplace");
+  } else if (t < T.hisse[1]) {
+    const cmd = "/borsa:hisse THYAO"; const s = T.hisse[0] + 0.3;
+    lines.push(L(["p", "> "], ["w", typed(t, s, cmd, 18)]));
+    const e = typedEnd(s, cmd, 18) + 0.35;
+    if (t > e) {
+      const calls = ["hisse_analizi(THYAO)", "terminal_grafik(THYAO, 6mo)", "haberler(THYAO, 6)"];
+      const done = t > e + 2.2;
+      lines.push("");
+      calls.forEach((c, i) => { if (t > e + i * 0.25) lines.push(L([done ? "g" : "b", done ? "● " : spin[Math.floor(t * 8 + i) % 4] + " "], ["w", "borsa"], ["d", " · "], c, ["d", done ? "  ✓" : "  çalışıyor…"])); });
+      if (done) {
+        lines.push("");
+        const n = Math.floor((t - e - 2.4) * 7); // satır akışı (okunabilir hız)
+        HISSE_OUT.slice(0, Math.max(0, n)).forEach((l) => lines.push(l));
+      }
+    }
+    cap = caption("2", "Tek hisse analizi: 16 gösterge, skor, seviyeler, temel veri, haberler", "Single-stock analysis: indicators, composite score, levels, fundamentals, news");
+  } else {
+    const cmd = "/borsa:komite TUPRS"; const s = T.komite[0] + 0.3;
+    lines.push(L(["p", "> "], ["w", typed(t, s, cmd, 18)]));
+    const e = typedEnd(s, cmd, 18) + 0.35;
+    if (t > e) {
+      lines.push("", L(["v", "◆ "], ["w", "Yatırım komitesi toplandı"], ["d", " — 4 uzman alt ajan paralel çalışıyor"]), "");
+      const runEnd = e + 6.5;
+      AGENTS.forEach(([name, desc, , stance, conv, cls], i) => {
+        const fin = runEnd - (3 - i) * 0.45 - (i === 1 ? 1.1 : 0);
+        const done = t > fin;
+        lines.push(L([done ? "g" : "b", done ? "  ✓ " : "  " + spin[Math.floor(t * 8 + i) % 4] + " "], ["w", name.padEnd(17)], ["d", desc.padEnd(50)],
+          done ? [cls, `${stance} · inanç ${conv}`] : ["d", "çalışıyor…"]));
+      });
+      const elapsed = Math.min(157, Math.floor(clamp((t - e) / 6.5) * 157));
+      lines.push("", L(["d", `  ⏱ ${Math.floor(elapsed / 60)} dk ${String(elapsed % 60).padStart(2, "0")} sn (gerçek süre, hızlandırıldı)`]));
+      if (t > runEnd + 0.5) {
+        lines.push("");
+        const n = Math.floor((t - runEnd - 0.5) * 7);
+        VERDICT.slice(0, Math.max(0, n)).forEach((l) => lines.push(l));
+      }
+    }
+    cap = caption("3", "Yatırım komitesi: 4 uzman ajan paralel çalışır, başkan tartar", "Investment committee: 4 specialist subagents in parallel, the chair reconciles");
+  }
+  return { lines, cap, title };
+}
+
+function render(t) {
+  $("s0").style.opacity = fade(t, T.title);
+  $("sW").style.opacity = fade(t, T.web);
+  $("sE").style.opacity = Math.min(ease((t - T.end[0]) / 0.5), ease((DURATION - t) / 0.4));
+  const tA = fade(t, [T.install[0], T.komite[1]]);
+  $("sT").style.opacity = tA;
+  if (tA > 0) {
+    const f = termFrame(t);
+    const cur = Math.floor(t * 2) % 2 === 0;
+    let html = f.lines.map(lineHtml).join("\n");
+    html += cur ? '<span class="cursor"></span>' : "";
+    $("out").innerHTML = html;
+    $("cap").innerHTML = f.cap;
+    // otomatik kaydırma: son satır görünür kalsın
+    const box = $("out"); const max = 530 - 28;
+    const h = box.scrollHeight; box.style.transform = `translateY(${Math.min(0, max - h)}px)`;
+  }
+  // web görselleri arasında geçiş
+  const wt = (t - T.web[0]) / (T.web[1] - T.web[0]);
+  [0, 1, 2].forEach((i) => {
+    const c = (i + 0.5) / 3, el = $("w" + i);
+    el.style.opacity = ease(clamp(1.5 - Math.abs(wt - c) * 6));
+    const k = clamp((wt - c + 1 / 3) * 1.5); // 0..1 bu görselin ömrü boyunca
+    el.style.transform = `scale(${1 + 0.035 * k}) translateY(${-10 * k}px)`;
+  });
+  // hafif yakınlaştırma
+  $("s0").style.transform = `scale(${1 + 0.02 * clamp((t - T.title[0]) / 4.5)})`;
+}
+window.render = render;
+render(Number(new URLSearchParams(location.search).get("t") || 0));
+</script>
+</body>
+</html>
