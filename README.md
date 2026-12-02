@@ -12,6 +12,7 @@ Live BIST data (and US stocks), 15 MCP tools, and a multi-agent investment commi
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-f2b33d.svg)](#install-in-30-seconds)
 [![MCP](https://img.shields.io/badge/MCP-15%20tools-6ea8fe.svg)](#the-tools)
 [![Glama score](https://glama.ai/mcp/servers/Havali55/borsa-zeka/badges/score.svg)](https://glama.ai/mcp/servers/Havali55/borsa-zeka)
+$B
 
 **English** · [Türkçe](README.tr.md)
 
