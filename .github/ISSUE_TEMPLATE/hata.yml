@@ -1,0 +1,20 @@
+name: Hata bildirimi / Bug report
+description: Bir şey beklendiği gibi çalışmıyor
+labels: [bug]
+body:
+  - type: textarea
+    id: ne
+    attributes:
+      label: Ne oldu? / What happened?
+      description: Hangi komut ya da sayfa, ne bekliyordun, ne oldu?
+    validations: { required: true }
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Tekrar etme adımları / Steps to reproduce
+      placeholder: "1. /borsa:hisse THYAO\n2. ..."
+  - type: input
+    id: surum
+    attributes:
+      label: Sürümler / Versions
+      placeholder: "Claude Code 2.x, eklenti 1.0.0, Windows/macOS/Linux, Node 22"

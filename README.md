@@ -1,36 +1,139 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
 
-## Getting Started
+<img src="plugin/.claude-plugin/icon.png" width="96" alt="Borsa Zekâ logo" />
 
-First, run the development server:
+# Borsa Zekâ
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+**Turn Claude Code into a Borsa Istanbul analyst.**
+Live BIST data, 15 MCP tools, and a multi-agent investment committee, right in your terminal.
+
+[![CI](https://github.com/Havali55/borsa-zeka/actions/workflows/ci.yml/badge.svg)](https://github.com/Havali55/borsa-zeka/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c3a0.svg)](LICENSE)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-f2b33d.svg)](#install-in-30-seconds)
+[![MCP](https://img.shields.io/badge/MCP-15%20tools-6ea8fe.svg)](#the-tools)
+
+**English** · [Türkçe](README.tr.md)
+
+</div>
+
+---
+
+```
+/plugin marketplace add Havali55/borsa-zeka
+/plugin install borsa@borsa-zeka
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then ask Claude Code anything about the Turkish stock market, or run the committee:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+<p align="center">
+  <img src="docs/images/komite-terminal.png" width="760" alt="/borsa:komite TUPRS — four specialist subagents analyze in parallel, the chair reconciles them into a verdict with confidence, scenarios and a trading plan" />
+</p>
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> Real output from `/borsa:komite TUPRS`. Four specialist subagents (technical, fundamental, news, risk) ran **in parallel** with live data and finished in 2.5 minutes. The chair weighed their disagreement ("the thesis is sound, the timing isn't confirmed yet") and wrote a sized trading plan. [Read the full report →](docs/examples/TUPRS-yatirim-komitesi.md)
 
-## Learn More
+## Why
 
-To learn more about Next.js, take a look at the following resources:
+Ask a general-purpose model about a Borsa Istanbul stock and you get stale numbers or made-up ones. Borsa Zekâ gives Claude **real tools and a method**:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **No hallucinated numbers.** Every price, indicator and headline comes from a tool call (Yahoo Finance quotes and fundamentals, Google News incl. KAP disclosures).
+- **A real analysis engine.** 16 indicators (Wilder RSI, MACD, ADX/DMI, Bollinger, Stochastic, MFI, CCI, Williams %R, ATR, Supertrend, OBV…), a composite −100…+100 score, support/resistance clustering, beta, VaR, Sharpe and Sortino, with indicators unit-tested against reference values.
+- **An honest backtester.** Signals fire on the close and trades fill on the next open (no look-ahead), with commission, stop/target, and buy-and-hold comparison.
+- **Multi-agent judgment.** A risk manager subagent deliberately argues the bear case; the chair has to reconcile it.
+- **It knows you.** Your portfolio, watchlist and investor profile persist across sessions, and every session starts with market context.
+- **No API key.** Claude Code is the brain; the plugin is a self-contained bundle (no `npm install`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+> The plugin speaks **Turkish**: commands, tool descriptions and answers. Built for investors in Turkey, and a working reference for anyone building a domain-expert Claude Code plugin.
 
-## Deploy on Vercel
+## Install in 30 seconds
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Requirements: [Claude Code](https://claude.com/claude-code) and Node.js 20+.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+/plugin marketplace add Havali55/borsa-zeka
+/plugin install borsa@borsa-zeka
+```
+
+Restart Claude Code (or `/reload-plugins`). Optional extras:
+
+```
+/borsa:durum-satiri              # live BIST ticker in Claude Code's status line
+/borsa:profil                    # your risk profile → personalized sizing
+/output-style Borsa Analisti     # make every answer analyst-grade
+```
+
+<p align="center"><img src="docs/images/statusline.png" width="760" alt="Status line: BIST100, USD/TRY, EUR/TRY, gold, session state" /></p>
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/borsa:komite THYAO` | **Investment committee.** Technical, fundamental, news and risk subagents run in parallel; the chair produces a verdict with confidence, bull/bear scenarios, a sized trading plan, catalysts and dissent, saved as Markdown. |
+| `/borsa:brifing` | Morning market brief: indices, FX, breadth, sector rotation, technical leaders/laggards, headlines, your positions. |
+| `/borsa:hisse ASELS` | Fast, complete single-stock read with a terminal chart. |
+| `/borsa:tara aşırı satımdaki bankalar` | Natural-language screening ("oversold banks") across ~120 BIST stocks; top picks re-verified. |
+| `/borsa:portfoy 100 THYAO 290'dan aldım` | Record trades in plain language; risk, concentration, weakest links, rebalancing ideas. |
+| `/borsa:strateji TUPRS` | Strategy lab: 7 strategies, parameter sweeps, 2y vs 5y robustness, overfitting check. |
+| `/borsa:karsilastir AKBNK GARAN YKBNK` | Side-by-side: score, valuation, return/risk, correlation. |
+
+You don't need commands. Plain questions work too ("ASELS alınır mı?", "Bugün hangi sektörler güçlü?"), and Claude picks the tools.
+
+## How it works
+
+```mermaid
+flowchart LR
+  U[You in Claude Code] -->|/borsa:komite THYAO| C[Chair: main agent]
+  C --> T[teknik-analist]
+  C --> F[temel-analist]
+  C --> N[haber-analisti]
+  C --> R[risk-yoneticisi]
+  T & F & N & R --> M[(borsa MCP server<br/>15 tools)]
+  M --> E[Analysis engine<br/>indicators · score · backtest · scanner]
+  E --> Y[Yahoo Finance]
+  E --> G[Google News / KAP]
+  M <--> S[(~/.borsa-zeka<br/>portfolio · watchlist · profile)]
+  W[Web app] <--> S
+  W --> E
+```
+
+### The tools
+
+`piyasa_ozeti` market overview · `anlik_fiyat` quotes · `hisse_analizi` full technical + fundamental analysis · `terminal_grafik` Unicode price chart · `fiyat_gecmisi` OHLCV · `piyasa_tarama` screener · `sektor_gorunumu` sector health · `strateji_testi` backtest · `strateji_karsilastir` all strategies · `hisse_karsilastir` return/risk/correlation · `haberler` Turkish news · `portfoy_analizi` / `portfoy_guncelle` portfolio · `izleme_listesi` watchlist · `yatirimci_profili` investor profile
+
+## The web app (optional visual companion)
+
+Same engine, same portfolio. Add a trade in Claude Code and it shows up on the web.
+
+```bash
+git clone https://github.com/Havali55/borsa-zeka.git && cd borsa-zeka
+npm install && npm run dev     # http://localhost:3000
+```
+
+| Stock page | Market heatmap |
+|---|---|
+| ![Stock page](docs/images/hisse.png) | ![Market](docs/images/piyasa.png) |
+| **Screener** | **Strategy test** |
+| ![Screener](docs/images/tarayici.png) | ![Backtest](docs/images/strateji.png) |
+
+Stock pages link back to Claude Code with copyable commands, and `hisse_analizi` returns a link to the interactive chart.
+
+## FAQ
+
+**Do I need an Anthropic API key?** No. Claude Code is the model. (The web app's optional built-in chat uses `ANTHROPIC_API_KEY`.)
+
+**Where does the data come from?** Yahoo Finance (≈15 min delayed) and Google News RSS. Free sources, so occasionally incomplete. For companies reporting in USD (e.g. THY), price ratios are FX-corrected and absurd P/E values are hidden.
+
+**Does it trade?** No. It analyzes; it never places orders.
+
+**Where is my data stored?** Only on your machine: `~/.borsa-zeka/kullanici.json`.
+
+## Contributing
+
+New indicators, data sources, subagents, commands and translations are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Development: `npm test` · `npm run mcp:build && node mcp/test-client.mjs` · `claude --plugin-dir ./plugin`.
+
+If Borsa Zekâ is useful to you, a ⭐ helps others find it.
+
+## Disclaimer
+
+Borsa Zekâ is an informational and educational tool. **It is not investment advice.** Scores, signals and committee verdicts are generated from delayed public data and may be wrong. Markets involve risk of loss. Make your own decisions or consult a licensed advisor.
+
+<sub>MIT © Havali55 · Not affiliated with Borsa Istanbul, Yahoo or Anthropic.</sub>

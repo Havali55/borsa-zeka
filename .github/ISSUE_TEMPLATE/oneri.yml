@@ -1,0 +1,10 @@
+name: Özellik önerisi / Feature request
+description: Yeni bir araç, komut, gösterge ya da veri kaynağı öner
+labels: [enhancement]
+body:
+  - type: textarea
+    id: fikir
+    attributes:
+      label: Öneri / Proposal
+      description: Hangi problemi çözüyor? Claude Code'da nasıl kullanılırdı?
+    validations: { required: true }

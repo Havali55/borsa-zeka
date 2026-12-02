@@ -1,26 +1,153 @@
 @import "tailwindcss";
 
+/* Borsa Zekâ — gece mavisi analiz terminali */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #0d1626;        /* zemin */
+  --panel: #142038;      /* yüzey */
+  --panel-2: #1a2946;    /* yükseltilmiş yüzey / hover */
+  --line: #253555;       /* çizgiler */
+  --text: #e6ecf5;
+  --muted: #8a99b4;
+  --faint: #5d6d8a;
+  --up: #22c3a0;
+  --down: #f25f5c;
+  --saffron: #f2b33d;    /* tek vurgu rengi */
+  --info: #6ea8fe;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: var(--ink);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-saffron: var(--saffron);
+  --color-info: var(--info);
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-plex), sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1, "cv01" 1;
 }
+
+/* Rakamlar her yerde tablo hizalı */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Panel: hiyerarşiye göre iki köşe yarıçapı — büyük paneller 14px, iç öğeler 8px */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.inset {
+  background: color-mix(in oklab, var(--ink) 55%, var(--panel));
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--saffron);
+    outline-offset: 2px;
+  }
+}
+
+::selection {
+  background: color-mix(in oklab, var(--saffron) 40%, transparent);
+}
+
+/* İnce kaydırma çubukları */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/* Kayan bant (makro şerit) */
+@keyframes tape {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.tape {
+  animation: tape 60s linear infinite;
+}
+.tape:hover {
+  animation-play-state: paused;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.live-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--panel) 25%, var(--panel-2) 50%, var(--panel) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tape, .live-dot, .skeleton {
+    animation: none;
+  }
+}
+
+/* Yapay zekâ cevaplarındaki markdown */
+.prose-ai {
+  line-height: 1.65;
+  font-size: 0.95rem;
+  max-width: 78ch;
+}
+.prose-ai h1, .prose-ai h2, .prose-ai h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+  font-weight: 650;
+  margin: 1.2em 0 0.45em;
+  line-height: 1.25;
+}
+.prose-ai h1 { font-size: 1.3rem; }
+.prose-ai h2 { font-size: 1.15rem; }
+.prose-ai h3 { font-size: 1.02rem; color: var(--saffron); }
+.prose-ai p { margin: 0.55em 0; }
+.prose-ai ul, .prose-ai ol { margin: 0.5em 0; padding-left: 1.3em; }
+.prose-ai ul { list-style: disc; }
+.prose-ai ol { list-style: decimal; }
+.prose-ai li { margin: 0.25em 0; }
+.prose-ai li::marker { color: var(--faint); }
+.prose-ai strong { color: #fff; font-weight: 650; }
+.prose-ai em { color: var(--muted); }
+.prose-ai a { color: var(--info); text-decoration: underline; text-underline-offset: 2px; }
+.prose-ai code { background: var(--panel-2); padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.88em; }
+.prose-ai table { width: 100%; border-collapse: collapse; margin: 0.8em 0; font-size: 0.88rem; font-variant-numeric: tabular-nums; display: block; overflow-x: auto; }
+.prose-ai th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--line); padding: 0.4em 0.7em; white-space: nowrap; }
+.prose-ai td { border-bottom: 1px solid color-mix(in oklab, var(--line) 60%, transparent); padding: 0.4em 0.7em; }
+.prose-ai blockquote { border-left: 3px solid var(--saffron); padding-left: 0.9em; color: var(--muted); margin: 0.7em 0; }
+.prose-ai hr { border-color: var(--line); margin: 1em 0; }
+.prose-ai > :first-child { margin-top: 0; }

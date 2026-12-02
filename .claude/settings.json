@@ -1,0 +1,8 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "node plugin/scripts/statusline.mjs",
+    "padding": 0,
+    "refreshInterval": 60
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "borsa-zeka",
+  "owner": {
+    "name": "Havali55",
+    "url": "https://github.com/Havali55"
+  },
+  "plugins": [
+    {
+      "name": "borsa",
+      "source": "./plugin",
+      "description": "Claude Code için Borsa İstanbul uzmanı: MCP araçları, uzman alt ajanlar, /borsa:komite, /borsa:brifing, /borsa:hisse ve daha fazlası."
+    }
+  ],
+  "metadata": {
+    "description": "Borsa Zekâ — Claude Code için Borsa İstanbul (BIST) uzmanı eklentisi."
+  }
+}

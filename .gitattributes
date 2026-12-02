@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+plugin/server/server.mjs linguist-generated=true -diff
+package-lock.json linguist-generated=true

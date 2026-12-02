@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "borsa": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/server.mjs"],
+      "env": {
+        "BORSA_WEB_URL": "${BORSA_WEB_URL:-http://localhost:3000}"
+      }
+    }
+  }
+}
