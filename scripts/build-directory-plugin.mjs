@@ -22,7 +22,11 @@ cpSync(join(SRC, "LICENSE"), join(OUT, "LICENSE"));
 cpSync(join(SRC, ".claude-plugin", "icon.png"), join(OUT, ".claude-plugin", "icon.png"));
 
 const manifest = JSON.parse(readFileSync(join(SRC, ".claude-plugin", "plugin.json"), "utf8"));
-manifest.mcpServers = { borsa: { type: "http", url: REMOTE_URL } };
+manifest.displayName = "Borsa Zekâ";
+manifest.description =
+  "Borsa Zekâ: Claude'u Borsa İstanbul uzmanına dönüştürür — canlı BIST verisi, 16 teknik gösterge, bileşik teknik skor, piyasa tarayıcı, strateji testi, hisse karşılaştırma, Türkçe haberler ve dört uzman ajanlı yatırım komitesi. Yatırım tavsiyesi değildir.";
+manifest.supportUrl = "https://github.com/Havali55/borsa-zeka/issues";
+manifest.mcpServers ={ borsa: { type: "http", url: REMOTE_URL } };
 writeFileSync(join(OUT, ".claude-plugin", "plugin.json"), JSON.stringify(manifest, null, 2) + "\n");
 
 writeFileSync(
