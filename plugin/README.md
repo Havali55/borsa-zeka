@@ -4,6 +4,14 @@ Turns Claude Code into a Borsa Istanbul analyst. It adds an MCP server with 15 t
 
 Full documentation: https://github.com/Havali55/borsa-zeka
 
+## Install
+
+```
+/plugin install borsa --marketplace Havali55/borsa-zeka
+```
+
+On older Claude Code versions: `/plugin marketplace add Havali55/borsa-zeka` then `/plugin install borsa@borsa-zeka`.
+
 ## Commands
 
 `/borsa:brifing` market briefing · `/borsa:hisse THYAO` single-stock analysis · `/borsa:komite THYAO` multi-agent committee · `/borsa:tara` screener · `/borsa:portfoy` portfolio · `/borsa:strateji` backtest · `/borsa:karsilastir` comparison · `/borsa:profil` investor profile · `/borsa:durum-satiri` optional status line
