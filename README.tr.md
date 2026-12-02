@@ -12,7 +12,7 @@ Canlı BIST verisi (ve ABD hisseleri), 15 MCP aracı ve çok ajanlı bir yatır�
 [![Claude Code eklentisi](https://img.shields.io/badge/Claude%20Code-eklenti-f2b33d.svg)](#30-saniyede-kurulum)
 [![MCP](https://img.shields.io/badge/MCP-15%20ara%C3%A7-6ea8fe.svg)](#araçlar)
 [![Glama score](https://glama.ai/mcp/servers/Havali55/borsa-zeka/badges/score.svg)](https://glama.ai/mcp/servers/Havali55/borsa-zeka)
-$B
+[![mcptry](https://mcptry.com/badge/io.github.Havali55/borsa-zeka)](https://mcptry.com/servers/io.github.Havali55/borsa-zeka)
 
 [English](README.md) · **Türkçe**
 
