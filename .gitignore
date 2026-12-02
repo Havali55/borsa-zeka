@@ -46,3 +46,4 @@ borsa-raporlar/
 .claude/settings.local.json
 mcp/dist/
 dist/
+CLAUDE.local.md
