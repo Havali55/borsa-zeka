@@ -11,6 +11,7 @@ Canlı BIST verisi, 15 MCP aracı ve çok ajanlı bir yatırım komitesi, doğru
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-22c3a0.svg)](LICENSE)
 [![Claude Code eklentisi](https://img.shields.io/badge/Claude%20Code-eklenti-f2b33d.svg)](#30-saniyede-kurulum)
 [![MCP](https://img.shields.io/badge/MCP-15%20ara%C3%A7-6ea8fe.svg)](#araçlar)
+[![Glama score](https://glama.ai/mcp/servers/Havali55/borsa-zeka/badges/score.svg)](https://glama.ai/mcp/servers/Havali55/borsa-zeka)
 
 [English](README.md) · **Türkçe**
 
@@ -74,6 +75,12 @@ Claude Code'u yeniden başlat (ya da `/reload-plugins`). İsteğe bağlı:
 ### claude.ai ve Claude mobil (uzak, kurulumsuz)
 
 Ayarlar → Bağlayıcılar → **Özel bağlayıcı ekle**, URL: `https://borsa-zeka.vercel.app/api/mcp`. HTTPS üzerinden 12 analiz aracı; sunucuda veri saklanmaz (kayıtlı portföy/izleme/profil araçları yerelde kalır).
+
+### Önce Glama'da deneyin
+
+Sunucu [Glama](https://glama.ai/mcp/servers/Havali55/borsa-zeka)'da listeleniyor: kurmadan önce tüm araçları ve şemalarını inceleyebilir, kalite puanına bakabilir ve [MCP Inspector](https://glama.ai/mcp/inspector) ile çevrimiçi deneyebilirsiniz.
+
+[![borsa-zeka MCP sunucusu](https://glama.ai/mcp/servers/Havali55/borsa-zeka/badges/card.svg)](https://glama.ai/mcp/servers/Havali55/borsa-zeka)
 
 ### Diğer MCP istemcileri
 

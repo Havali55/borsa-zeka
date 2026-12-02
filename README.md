@@ -11,6 +11,7 @@ Live BIST data, 15 MCP tools, and a multi-agent investment committee, right in y
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c3a0.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-f2b33d.svg)](#install-in-30-seconds)
 [![MCP](https://img.shields.io/badge/MCP-15%20tools-6ea8fe.svg)](#the-tools)
+[![Glama score](https://glama.ai/mcp/servers/Havali55/borsa-zeka/badges/score.svg)](https://glama.ai/mcp/servers/Havali55/borsa-zeka)
 
 **English** · [Türkçe](README.tr.md)
 
@@ -76,6 +77,12 @@ Download [`borsa-zeka.mcpb`](https://github.com/Havali55/borsa-zeka/releases/lat
 ### claude.ai and Claude mobile (remote, no install)
 
 Settings → Connectors → **Add custom connector**, URL: `https://borsa-zeka.vercel.app/api/mcp`. 12 analysis tools over HTTPS; no data is stored on the server (saved portfolio/watchlist/profile tools stay local).
+
+### Try it on Glama first
+
+The server is listed on [Glama](https://glama.ai/mcp/servers/Havali55/borsa-zeka): browse all tools with their schemas, check its quality score, and try it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing anything.
+
+[![borsa-zeka MCP server](https://glama.ai/mcp/servers/Havali55/borsa-zeka/badges/card.svg)](https://glama.ai/mcp/servers/Havali55/borsa-zeka)
 
 ### Any MCP client
 
