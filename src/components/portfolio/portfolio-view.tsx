@@ -28,7 +28,8 @@ export function PortfolioView() {
   const { positions, add } = usePortfolio();
   const [aiOpen, setAiOpen] = useState(false);
 
-  const symbols = useMemo(() => [...positions.map((p) => p.symbol)].sort().join(","), [positions]);
+  // USDTRY=X: ABD hisselerinin TL'ye çevrilmesi için (bkz. buildRows)
+  const symbols = useMemo(() => (positions.length ? [...positions.map((p) => p.symbol), "USDTRY=X"].sort().join(",") : ""), [positions]);
   const quotes = useApi<Quote[]>(symbols ? `/api/quotes?symbols=${symbols}` : null, { refreshMs: 60_000 });
   const scan = useApi<{ rows: ScanRow[] }>(symbols ? "/api/scan?universe=all" : null, { refreshMs: 60_000 });
   const scanMap = useMemo(() => new Map((scan.data?.rows ?? []).map((r) => [r.symbol, r])), [scan.data]);

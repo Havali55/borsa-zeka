@@ -8,11 +8,15 @@ export interface Row {
   name: string;
   sector: string;
   quantity: number;
+  /** Hissenin işlem gördüğü para birimi (TRY, USD…); cost ve price bu birimdedir */
+  currency: string;
+  /** 1 birimin TL karşılığı (TRY için 1; kur alınamadıysa null) */
+  fx: number | null;
   cost: number;
   price: number | null;
-  value: number; // güncel fiyat yoksa maliyetle değerlenir
-  costTotal: number;
-  pnl: number | null;
+  value: number; // TL; güncel fiyat yoksa maliyetle değerlenir
+  costTotal: number; // TL (maliyet güncel kurla çevrilir)
+  pnl: number | null; // TL
   pnlPct: number | null; // oran
   dayChange: number | null; // TL
   dayPct: number | null; // oran
@@ -30,26 +34,36 @@ export interface Totals {
   priced: boolean;
 }
 
+/**
+ * Pozisyon satırları ve toplamlar. Toplamlar TL'dir: TRY dışındaki pozisyonlar (ör. ABD hisseleri) quotes
+ * içindeki "<PB>TRY=X" kuruyla çevrilir; çağıran taraf bu kuru (ör. USDTRY=X) da istemelidir.
+ */
 export function buildRows(positions: Position[], quotes: Quote[] | undefined): { rows: Row[]; totals: Totals } {
   const qmap = new Map((quotes ?? []).map((q) => [code(q.symbol), q]));
+  const fxOf = (cur: string) => (cur === "TRY" ? 1 : (quotes ?? []).find((q) => q.symbol === `${cur}TRY=X`)?.price || null);
   const base = positions.map((p) => {
     const q = qmap.get(p.symbol);
     const st = findStock(p.symbol);
-    const price = q?.price ?? null;
-    const costTotal = p.cost * p.quantity;
-    const value = (price ?? p.cost) * p.quantity;
+    const currency = q?.currency ?? (st?.market === "US" || p.symbol.endsWith(".US") ? "USD" : "TRY");
+    const fx = fxOf(currency);
+    // Kur yoksa TL değeri bilinemez: fiyatsız say (toplamda "bazı fiyatlar alınamadı" uyarısı)
+    const price = fx == null ? null : q?.price ?? null;
+    const costTotal = p.cost * p.quantity * (fx ?? 0);
+    const value = (price ?? p.cost) * p.quantity * (fx ?? 0);
     return {
       symbol: p.symbol,
       name: st?.name ?? q?.name ?? p.symbol,
       sector: st?.sector ?? "Diğer",
       quantity: p.quantity,
+      currency,
+      fx,
       cost: p.cost,
       price,
       value,
       costTotal,
       pnl: price == null ? null : value - costTotal,
       pnlPct: price == null || !costTotal ? null : value / costTotal - 1,
-      dayChange: q ? q.change * p.quantity : null,
+      dayChange: q && fx != null ? q.change * p.quantity * fx : null,
       dayPct: q ? q.changePercent / 100 : null,
       weight: 0,
     };

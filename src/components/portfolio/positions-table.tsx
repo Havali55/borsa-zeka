@@ -81,7 +81,7 @@ function PositionRow({ r, scanRow, scanLoading }: { r: Row; scanRow?: ScanRow; s
       <td className="num px-3 py-2.5 text-right">
         {editing ? <input aria-label="Birim maliyet" value={cost} onChange={(e) => setCost(e.target.value)} onKeyDown={onKey} inputMode="decimal" className={editCls} /> : price(r.cost)}
       </td>
-      <td className="num px-3 py-2.5 text-right">{price(r.price)}</td>
+      <td className="num px-3 py-2.5 text-right">{price(r.price)}{r.currency !== "TRY" && r.price != null ? <span className="ml-1 text-xs text-faint">{r.currency === "USD" ? "$" : r.currency}</span> : null}</td>
       <td className="num px-3 py-2.5 text-right">{price(r.value)}</td>
       <td className="px-3 py-2.5">
         <div className="flex items-center gap-2">

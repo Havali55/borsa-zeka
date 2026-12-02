@@ -17,6 +17,8 @@ interface StockResp {
   name: string;
   sector: string | null;
   currency: string;
+  market?: "BIST" | "US" | "OTHER";
+  benchmark?: string;
   candles: Candle[];
   series: ChartSeries;
   analysis: Analysis;
@@ -153,7 +155,7 @@ export function StockView({ code }: { code: string }) {
               <Indicators a={a} />
             </section>
             <section className="panel p-4 xl:col-span-4">
-              <Risk a={a} />
+              <Risk a={a} us={data?.market === "US"} benchmark={data?.benchmark} />
             </section>
           </>
         )}
@@ -427,7 +429,7 @@ function Indicators({ a }: { a: Analysis }) {
   );
 }
 
-function Risk({ a }: { a: Analysis }) {
+function Risk({ a, us, benchmark }: { a: Analysis; us?: boolean; benchmark?: string }) {
   const r = a.risk;
   const range = r.high52 - r.low52 || 1;
   const posIn = ((a.price - r.low52) / range) * 100;
@@ -447,9 +449,9 @@ function Risk({ a }: { a: Analysis }) {
       <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">
         <Stat label="Yıllık volatilite" value={pct(r.volatilityAnnual, 1, false)} sub={r.volatilityAnnual == null ? undefined : r.volatilityAnnual > 0.5 ? "çok yüksek" : r.volatilityAnnual > 0.35 ? "yüksek" : r.volatilityAnnual > 0.22 ? "orta" : "düşük"} />
         <Stat label="Maks. düşüş (1Y)" value={pct(r.maxDrawdown, 1)} valueClass="text-down" />
-        <Stat label="Beta (BIST 100)" value={num(r.beta, 2)} sub={r.beta == null ? undefined : r.beta > 1.2 ? "piyasadan oynak" : r.beta < 0.8 ? "savunmacı" : "piyasaya yakın"} />
+        <Stat label={`Beta (${benchmark ?? "BIST 100"})`} value={num(r.beta, 2)} sub={r.beta == null ? undefined : r.beta > 1.2 ? "piyasadan oynak" : r.beta < 0.8 ? "savunmacı" : "piyasaya yakın"} />
         <Stat label="Günlük VaR %95" value={pct(r.var95, 2)} sub="20 günde 1 aşılır" />
-        <Stat label="Sharpe" value={num(r.sharpe, 2)} sub="TL risksiz faiz düşülmüş" />
+        <Stat label="Sharpe" value={num(r.sharpe, 2)} sub={us ? "USD risksiz faiz düşülmüş" : "TL risksiz faiz düşülmüş"} />
         <Stat label="Sortino" value={num(r.sortino, 2)} />
       </div>
     </div>

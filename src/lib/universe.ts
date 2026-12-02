@@ -4,6 +4,7 @@ export interface Stock {
   name: string;
   sector: string;
   bist30?: boolean;
+  market?: "US";
 }
 
 export const STOCKS: Stock[] = [
@@ -142,10 +143,112 @@ export const STOCKS: Stock[] = [
   { code: "BJKAS", name: "Beşiktaş", sector: "Spor" },
 ];
 
-/** BIST kodu (3-6 harf/rakam) ise ".IS" ekle; diğer Yahoo sembollerini (BTC-USD, GC=F, ^GSPC, XU100.IS) olduğu gibi bırak */
-export const yahoo = (code: string) => (/^[A-Z0-9]{3,6}$/i.test(code) ? `${code.toUpperCase()}.IS` : code);
+/** ABD'de en çok izlenen büyük şirketler (tarayıcının "abd" evreni). Kodlar Yahoo biçiminde, ek yok. */
+export const US_STOCKS: Stock[] = [
+  { code: "AAPL", name: "Apple", sector: "Teknoloji", market: "US" },
+  { code: "MSFT", name: "Microsoft", sector: "Teknoloji", market: "US" },
+  { code: "NVDA", name: "NVIDIA", sector: "Yarı İletken", market: "US" },
+  { code: "AVGO", name: "Broadcom", sector: "Yarı İletken", market: "US" },
+  { code: "AMD", name: "AMD", sector: "Yarı İletken", market: "US" },
+  { code: "INTC", name: "Intel", sector: "Yarı İletken", market: "US" },
+  { code: "QCOM", name: "Qualcomm", sector: "Yarı İletken", market: "US" },
+  { code: "TSM", name: "TSMC (ADR)", sector: "Yarı İletken", market: "US" },
+  { code: "MU", name: "Micron", sector: "Yarı İletken", market: "US" },
+  { code: "ASML", name: "ASML (ADR)", sector: "Yarı İletken", market: "US" },
+  { code: "ORCL", name: "Oracle", sector: "Teknoloji", market: "US" },
+  { code: "CRM", name: "Salesforce", sector: "Teknoloji", market: "US" },
+  { code: "ADBE", name: "Adobe", sector: "Teknoloji", market: "US" },
+  { code: "IBM", name: "IBM", sector: "Teknoloji", market: "US" },
+  { code: "PLTR", name: "Palantir", sector: "Teknoloji", market: "US" },
+  { code: "CSCO", name: "Cisco", sector: "Teknoloji", market: "US" },
+  { code: "GOOGL", name: "Alphabet", sector: "İletişim", market: "US" },
+  { code: "META", name: "Meta Platforms", sector: "İletişim", market: "US" },
+  { code: "NFLX", name: "Netflix", sector: "İletişim", market: "US" },
+  { code: "DIS", name: "Walt Disney", sector: "İletişim", market: "US" },
+  { code: "T", name: "AT&T", sector: "İletişim", market: "US" },
+  { code: "VZ", name: "Verizon", sector: "İletişim", market: "US" },
+  { code: "AMZN", name: "Amazon", sector: "Tüketim", market: "US" },
+  { code: "TSLA", name: "Tesla", sector: "Tüketim", market: "US" },
+  { code: "HD", name: "Home Depot", sector: "Tüketim", market: "US" },
+  { code: "MCD", name: "McDonald's", sector: "Tüketim", market: "US" },
+  { code: "NKE", name: "Nike", sector: "Tüketim", market: "US" },
+  { code: "SBUX", name: "Starbucks", sector: "Tüketim", market: "US" },
+  { code: "WMT", name: "Walmart", sector: "Temel Tüketim", market: "US" },
+  { code: "COST", name: "Costco", sector: "Temel Tüketim", market: "US" },
+  { code: "KO", name: "Coca-Cola", sector: "Temel Tüketim", market: "US" },
+  { code: "PEP", name: "PepsiCo", sector: "Temel Tüketim", market: "US" },
+  { code: "PG", name: "Procter & Gamble", sector: "Temel Tüketim", market: "US" },
+  { code: "JPM", name: "JPMorgan Chase", sector: "Finans", market: "US" },
+  { code: "BAC", name: "Bank of America", sector: "Finans", market: "US" },
+  { code: "WFC", name: "Wells Fargo", sector: "Finans", market: "US" },
+  { code: "GS", name: "Goldman Sachs", sector: "Finans", market: "US" },
+  { code: "MS", name: "Morgan Stanley", sector: "Finans", market: "US" },
+  { code: "V", name: "Visa", sector: "Finans", market: "US" },
+  { code: "MA", name: "Mastercard", sector: "Finans", market: "US" },
+  { code: "BRK-B", name: "Berkshire Hathaway", sector: "Finans", market: "US" },
+  { code: "PYPL", name: "PayPal", sector: "Finans", market: "US" },
+  { code: "LLY", name: "Eli Lilly", sector: "Sağlık", market: "US" },
+  { code: "UNH", name: "UnitedHealth", sector: "Sağlık", market: "US" },
+  { code: "JNJ", name: "Johnson & Johnson", sector: "Sağlık", market: "US" },
+  { code: "MRK", name: "Merck", sector: "Sağlık", market: "US" },
+  { code: "ABBV", name: "AbbVie", sector: "Sağlık", market: "US" },
+  { code: "PFE", name: "Pfizer", sector: "Sağlık", market: "US" },
+  { code: "TMO", name: "Thermo Fisher", sector: "Sağlık", market: "US" },
+  { code: "XOM", name: "Exxon Mobil", sector: "Enerji", market: "US" },
+  { code: "CVX", name: "Chevron", sector: "Enerji", market: "US" },
+  { code: "COP", name: "ConocoPhillips", sector: "Enerji", market: "US" },
+  { code: "CAT", name: "Caterpillar", sector: "Sanayi", market: "US" },
+  { code: "GE", name: "GE Aerospace", sector: "Sanayi", market: "US" },
+  { code: "BA", name: "Boeing", sector: "Sanayi", market: "US" },
+  { code: "RTX", name: "RTX", sector: "Savunma", market: "US" },
+  { code: "LMT", name: "Lockheed Martin", sector: "Savunma", market: "US" },
+  { code: "UPS", name: "UPS", sector: "Sanayi", market: "US" },
+  { code: "HON", name: "Honeywell", sector: "Sanayi", market: "US" },
+  { code: "NEE", name: "NextEra Energy", sector: "Kamu Hizmetleri", market: "US" },
+  { code: "LIN", name: "Linde", sector: "Malzeme", market: "US" },
+];
+
+const BIST_CODES = new Set(STOCKS.map((s) => s.code));
+const US_CODES = new Set(US_STOCKS.map((s) => s.code));
+export const isBistCode = (code: string) => BIST_CODES.has(code.toUpperCase());
+export const isUsCode = (code: string) => US_CODES.has(code.toUpperCase());
+/** BIST endeks kodu mu (XU100, XU030, XUSIN, XBANK, XHOLD…)? "X" ile başlayan ABD kodları (XOM, XPEV) hariç */
+export const isBistIndex = (code: string) =>
+  /^X(U[A-Z0-9]{2,4}|BANK|HOLD|GIDA|ELKT|ILTM|KMYA|MANA|TRZM|ULAS|SGRT|TEKS|INSA|TCRT|YORT|GMYO|KAGT|MADN|TAST|SPOR|BLSM|FINK|AKUR|KURY|LBNK|SIST|TUMY|HARZ|KTUM|MESY|BANA|SDAY|YUZO|AGRI)$/.test(code.toUpperCase());
+
+/**
+ * Kullanıcının yazdığı kodu Yahoo sembolüne çevirir (eşzamanlı, ağsız):
+ * - "AAPL.US" → "AAPL" (ABD zorunlu; BIST ile çakışan kodlar için)
+ * - BIST evrenindeki kodlar → ".IS" (BIST önceliği: THYAO → THYAO.IS)
+ * - ABD evrenindeki kodlar → olduğu gibi (AAPL, NVDA)
+ * - Diğer 3-6 harf/rakamlı kodlar → ".IS" (evren dışı BIST hissesi varsayımı; ağdan doğrulamak için resolveSymbol)
+ * - 1-2 harfli kodlar (F, GE, KO) ve diğer Yahoo sembolleri (BRK-B, BTC-USD, GC=F, ^GSPC, XU100.IS) → olduğu gibi
+ */
+export function yahoo(code: string): string {
+  const c = code.trim().toUpperCase();
+  if (c.endsWith(".US")) return c.slice(0, -3);
+  // Sınıflı ABD hisseleri noktayla yazılabilir; Yahoo tire kullanır: BRK.B → BRK-B. Yalnız A/B/C sınıfları:
+  // tek harfli borsa ekleri (VOD.L Londra, 7203.T Tokyo, .F Frankfurt, .V Kanada) dokunulmadan kalır
+  if (/^[A-Z]{1,5}\.[ABC]$/.test(c)) return c.replace(".", "-");
+  if (US_CODES.has(c) && !BIST_CODES.has(c)) return c;
+  return /^[A-Z0-9]{3,6}$/.test(c) ? `${c}.IS` : c;
+}
 export const plain = (sym: string) => sym.replace(/\.IS$/i, "");
-export const findStock = (codeOrSym: string) => STOCKS.find((s) => s.code === plain(codeOrSym).toUpperCase());
+/**
+ * Yahoo sembolünü kalıcı/görünür koda çevirir; yahoo() ile geri çevrildiğinde aynı sembolü verir.
+ * THYAO.IS → THYAO, AAPL → AAPL, evren dışı ABD hissesi (ör. SOFI) → SOFI.US
+ */
+export function codeOf(sym: string): string {
+  const s = sym.trim().toUpperCase();
+  if (s.endsWith(".IS")) return s.slice(0, -3);
+  return yahoo(s) === s ? s : `${s}.US`;
+}
+export const findStock = (codeOrSym: string) => {
+  const s = codeOrSym.trim().toUpperCase();
+  if (s.endsWith(".IS")) return STOCKS.find((x) => x.code === plain(s));
+  const c = s.replace(/\.US$/, "");
+  return (s.endsWith(".US") ? undefined : STOCKS.find((x) => x.code === c)) ?? US_STOCKS.find((x) => x.code === c);
+};
 
 export const BIST30 = STOCKS.filter((s) => s.bist30);
 
@@ -163,3 +266,4 @@ export const MACRO = [
 ];
 
 export const SECTORS = [...new Set(STOCKS.map((s) => s.sector))];
+export const US_SECTORS = [...new Set(US_STOCKS.map((s) => s.sector))];

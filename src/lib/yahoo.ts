@@ -305,7 +305,7 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Pr
   return out;
 }
 
-// ---------- Türkçe haberler (Google News RSS) ----------
+// ---------- haberler (Google News RSS) ----------
 export interface NewsItem {
   title: string;
   source: string;
@@ -323,9 +323,12 @@ const decodeXml = (s: string) =>
     .replace(/&#39;|&apos;/g, "'")
     .trim();
 
-export async function getNews(query: string, limit = 12): Promise<NewsItem[]> {
-  return cached(`n2:${query.toLowerCase()}`, 10 * 60_000, async () => {
-    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=tr&gl=TR&ceid=TR:tr`;
+const NEWS_LOCALES = { tr: "hl=tr&gl=TR&ceid=TR:tr", en: "hl=en-US&gl=US&ceid=US:en" } as const;
+
+/** Google News RSS başlıkları. locale "tr" (varsayılan, KAP dahil Türkçe kaynaklar) ya da "en" (ABD kaynakları). */
+export async function getNews(query: string, limit = 12, locale: keyof typeof NEWS_LOCALES = "tr"): Promise<NewsItem[]> {
+  const all = await cached(`n3:${locale}:${query.toLowerCase()}`, 10 * 60_000, async () => {
+    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&${NEWS_LOCALES[locale]}`;
     const r = await fetch(url, { signal: AbortSignal.timeout(12_000), headers: { "User-Agent": UA }, cache: "no-store" });
     if (!r.ok) return [];
     const xml = await r.text();
@@ -342,7 +345,8 @@ export async function getNews(query: string, limit = 12): Promise<NewsItem[]> {
     const seen = new Set<string>();
     return items
       .filter((x) => x.time > cutoff && x.title && !seen.has(x.title) && seen.add(x.title))
-      .sort((a, b) => b.time - a.time)
-      .slice(0, limit);
+      .sort((a, b) => b.time - a.time);
   });
+  // Önbellekte tam liste tutulur; limit her çağrıda ayrı uygulanır
+  return all.slice(0, limit);
 }

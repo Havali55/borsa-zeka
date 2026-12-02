@@ -1,7 +1,19 @@
 # Değişiklik günlüğü
 
-## Yayımlanmamış
+## 1.1.0 — 2026-12-02
 
+**ABD hisseleri**
+- Tüm araçlar ABD hisselerini de anlar: `AAPL`, `NVDA`, `BRK-B`… BIST önceliği korunur (`THYAO` → BIST); iki borsada da olan bir kod için `KOD.US` ABD'yi zorlar. Evren dışı kodlar önce BIST'te, bulunamazsa ABD'de aranır.
+- Her hisse kendi piyasasının varsayımlarıyla analiz edilir (`src/lib/market.ts`): ABD için S&P 500'e göre beta, USD risksiz faizi (%4, `NEXT_PUBLIC_RISK_FREE_USD`) ile Sharpe/Sortino, New York seans saatleriyle (yaz saati dahil) gün içi hacim oranı.
+- `piyasa_tarama` ve `sektor_gorunumu`: ~60 büyük ABD şirketinden oluşan `abd` evreni.
+- `haberler`: ABD hisselerinde İngilizce kaynaklar (dil seçilebilir).
+- Portföy ve izleme listesi BIST ve ABD hisselerini birlikte tutar; USD pozisyonlar güncel kurla TL'ye çevrilir, risk serisi günlük kurla TL bazında hesaplanır.
+- Komite ajanları ABD hisselerinde SEC başvurularına, Fed/ABD makrosuna ve S&P 500'e göre göreli güce bakar.
+
+**Düzeltmeler**
+- Haber önbelleği `limit`'i yok sayıyordu: aynı sorguda ilk çağrı az haber istediyse sonraki çağrılar da 10 dakika boyunca az haber alıyordu.
+
+**Diğer**
 - Claude Dizini için hafif varyant `plugin-dizin/` (yalnızca uzak MCP, ajanlar ve komutlar; `npm run plugin:dizin` ile üretilir).
 - Profil/portföy adımları, araç yoksa (uzak sürüm) atlanır.
 - `PRIVACY.md` gizlilik politikası.

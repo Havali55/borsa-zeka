@@ -1,9 +1,18 @@
 // Teknik analiz motoru: göstergeler -> sinyaller -> bileşik skor
 import * as I from "./indicators";
+import { BIST_SESSION, intradayFraction, RISK_FREE_TRY, type Session } from "./market";
 import type { Analysis, Bias, Candle, Signal } from "./types";
 
-/** TL için yıllık risksiz getiri varsayımı (Sharpe/Sortino). Gerekirse .env ile değiştirin. */
-export const RISK_FREE = Number(process.env.NEXT_PUBLIC_RISK_FREE ?? 0.35);
+/** TL için yıllık risksiz getiri varsayımı (Sharpe/Sortino). Piyasaya göre değer için market.ts profileOf(). */
+export const RISK_FREE = RISK_FREE_TRY;
+export { intradayFraction };
+
+export interface AnalyzeOptions {
+  /** Yıllık risksiz getiri (varsayılan TL: RISK_FREE) */
+  riskFree?: number;
+  /** Gün içi hacim oranlaması için seans (varsayılan BIST); null = oranlama yok */
+  session?: Session | null;
+}
 
 const clamp = (x: number, lo = -100, hi = 100) => Math.max(lo, Math.min(hi, x));
 const pct = (a: number | null, b: number | null) => (a != null && b != null && b !== 0 ? a / b - 1 : null);
@@ -32,8 +41,10 @@ function crossedDown(a: I.Series, b: I.Series, within: number): number | null {
 }
 const agoText = (k: number) => (k === 0 ? "bugün" : `${k} bar önce`);
 
-export function analyze(symbol: string, candles: Candle[], bench?: Candle[]): Analysis {
+export function analyze(symbol: string, candles: Candle[], bench?: Candle[], opts: AnalyzeOptions = {}): Analysis {
   const c = candles;
+  const rf = opts.riskFree ?? RISK_FREE;
+  const session = opts.session === undefined ? BIST_SESSION : opts.session;
   const close = c.map((x) => x.close);
   const vol = c.map((x) => x.volume);
   const price = close.at(-1) ?? 0;
@@ -68,8 +79,8 @@ export function analyze(symbol: string, candles: Candle[], bench?: Candle[]): An
   const bbWidth = v.bbUpper != null && v.bbLower != null && v.bbMiddle ? (v.bbUpper - v.bbLower) / v.bbMiddle : null;
   const atrPercent = v.atr14 != null && price ? v.atr14 / price : null;
   const lastVolAvg = L(volSma20);
-  // Seans sürüyorsa son barın hacmi kısmidir: geçen seans süresine oranla (BIST 10:00-18:00)
-  const sessionFraction = intradayFraction(c.at(-1)?.time ?? 0);
+  // Seans sürüyorsa son barın hacmi kısmidir: geçen seans süresine oranla (piyasanın kendi saatleriyle)
+  const sessionFraction = intradayFraction(c.at(-1)?.time ?? 0, Date.now(), session);
   const volumeRatio = hasVolume && lastVolAvg ? (vol.at(-1) ?? 0) / (lastVolAvg * sessionFraction) : null;
   // OBV eğimi: son 20 bardaki değişim / ortalama hacim
   const obvSlope = hasVolume && obv.length > 21 && lastVolAvg ? (obv.at(-1)! - obv.at(-21)!) / (lastVolAvg * 20) : null;
@@ -213,10 +224,10 @@ export function analyze(symbol: string, candles: Candle[], bench?: Candle[]): An
   const rets = I.dailyReturns(close.slice(-253));
   const volAnn = rets.length > 20 ? I.std(rets) * Math.sqrt(252) : null;
   const annRet = rets.length > 20 ? Math.pow(close.at(-1)! / close.at(-rets.length - 1)!, 252 / rets.length) - 1 : null;
-  const sharpe = volAnn && annRet != null ? (annRet - RISK_FREE) / volAnn : null;
+  const sharpe = volAnn && annRet != null ? (annRet - rf) / volAnn : null;
   const downside = rets.filter((r) => r < 0);
   const dd = downside.length > 5 ? Math.sqrt(downside.reduce((a, b) => a + b * b, 0) / rets.length) * Math.sqrt(252) : null;
-  const sortino = dd && annRet != null ? (annRet - RISK_FREE) / dd : null;
+  const sortino = dd && annRet != null ? (annRet - rf) / dd : null;
   const sorted = [...rets].sort((a, b) => a - b);
   const var95 = sorted.length > 50 ? sorted[Math.floor(sorted.length * 0.05)] : null;
   const beta = bench ? computeBeta(c, bench) : null;
@@ -259,17 +270,6 @@ export function analyze(symbol: string, candles: Candle[], bench?: Candle[]): An
     stopSuggestion: stop,
     targetSuggestion: target,
   };
-}
-
-/** Son bar bugünün (İstanbul) seans içi barıysa geçen seans oranı (0.1..1), değilse 1 */
-export function intradayFraction(barTime: number, now = Date.now()): number {
-  const ist = (ms: number) => new Date(ms + 3 * 3600_000); // TSİ = UTC+3 (yaz saati yok)
-  const bar = ist(barTime * 1000), cur = ist(now);
-  if (bar.toISOString().slice(0, 10) !== cur.toISOString().slice(0, 10)) return 1;
-  const minutes = cur.getUTCHours() * 60 + cur.getUTCMinutes();
-  const open = 10 * 60, close = 18 * 60 + 10;
-  if (minutes >= close) return 1;
-  return Math.min(1, Math.max(0.1, (minutes - open) / (close - open)));
 }
 
 function rsiDivergence(close: number[], rsi: I.Series): Bias | null {

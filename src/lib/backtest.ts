@@ -78,6 +78,7 @@ export interface BacktestInput {
   params: Record<string, number>;
   commission?: number; // tek yön, oran (ör. 0.002)
   stopLoss?: number; // oran, 0 = yok
+  riskFree?: number; // yıllık risksiz getiri (Sharpe için); varsayılan TL RISK_FREE
   takeProfit?: number;
 }
 
@@ -205,7 +206,7 @@ function positions(c: Candle[], s: StrategyId, p: Record<string, number>): (0 | 
   return pos;
 }
 
-/** Not: Sharpe, analiz sayfasıyla tutarlı olsun diye TL risksiz faiz (RISK_FREE) düşülerek hesaplanır. */
+/** Not: Sharpe, analiz sayfasıyla tutarlı olsun diye piyasanın risksiz faizi (varsayılan TL RISK_FREE) düşülerek hesaplanır. */
 export function runBacktest(c: Candle[], input: BacktestInput): BacktestResult {
   const comm = input.commission ?? 0.002;
   const sl = input.stopLoss ?? 0, tp = input.takeProfit ?? 0;
@@ -281,7 +282,7 @@ export function runBacktest(c: Candle[], input: BacktestInput): BacktestResult {
       buyHoldReturn: (c.at(-1)?.close ?? first) / first - 1,
       cagr: years > 0 ? Math.pow(final, 1 / years) - 1 : 0,
       maxDrawdown: I.maxDrawdown(vals),
-      sharpe: sd ? ((I.mean(rets) - RISK_FREE / 252) / sd) * Math.sqrt(252) : 0,
+      sharpe: sd ? ((I.mean(rets) - (input.riskFree ?? RISK_FREE) / 252) / sd) * Math.sqrt(252) : 0,
       winRate: trades.length ? wins.length / trades.length : 0,
       profitFactor: gl ? gp / gl : gp > 0 ? Infinity : 0,
       trades: trades.length,

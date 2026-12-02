@@ -42628,8 +42628,84 @@ var std = (v) => {
   return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1));
 };
 
+// src/lib/market.ts
+var RISK_FREE_TRY = Number(process.env.NEXT_PUBLIC_RISK_FREE ?? 0.35);
+var RISK_FREE_USD = Number(process.env.NEXT_PUBLIC_RISK_FREE_USD ?? 0.04);
+var BIST_SESSION = { tz: "Europe/Istanbul", open: 10 * 60, close: 18 * 60 + 10 };
+var US_SESSION = { tz: "America/New_York", open: 9 * 60 + 30, close: 16 * 60 };
+function marketOf(symbol2) {
+  const s = symbol2.trim().toUpperCase();
+  if (s.endsWith(".IS")) return "BIST";
+  if (/^\^(GSPC|IXIC|DJI|NDX|RUT|VIX)$/.test(s)) return "US";
+  if (/^[A-Z]{1,5}(-[A-Z]{1,2})?$/.test(s)) return "US";
+  return "OTHER";
+}
+var BIST = {
+  market: "BIST",
+  benchmark: "XU100.IS",
+  benchmarkName: "BIST 100",
+  riskFree: RISK_FREE_TRY,
+  riskFreeLabel: `TL risksiz faiz %${(RISK_FREE_TRY * 100).toFixed(0)}`,
+  session: BIST_SESSION,
+  newsLocale: "tr"
+};
+var US = {
+  market: "US",
+  benchmark: "^GSPC",
+  benchmarkName: "S&P 500",
+  riskFree: RISK_FREE_USD,
+  riskFreeLabel: `USD risksiz faiz %${(RISK_FREE_USD * 100).toFixed(0)}`,
+  session: US_SESSION,
+  newsLocale: "en"
+};
+var OTHER = { ...BIST, market: "OTHER", session: null };
+function profileOf(symbol2) {
+  const m = marketOf(symbol2);
+  return m === "BIST" ? BIST : m === "US" ? US : OTHER;
+}
+function localTime(ms, tz) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date(ms));
+  const get = (t) => parts.find((p) => p.type === t)?.value ?? "0";
+  return { day: `${get("year")}-${get("month")}-${get("day")}`, minutes: Number(get("hour")) * 60 + Number(get("minute")) };
+}
+function intradayFraction(barTime, now = Date.now(), session = BIST_SESSION) {
+  if (!session) return 1;
+  const bar = localTime(barTime * 1e3, session.tz);
+  const cur = localTime(now, session.tz);
+  if (bar.day !== cur.day) return 1;
+  if (cur.minutes >= session.close) return 1;
+  return Math.min(1, Math.max(0.1, (cur.minutes - session.open) / (session.close - session.open)));
+}
+function barDay(time3, tz) {
+  return tz ? localTime(time3 * 1e3, tz).day : new Date(time3 * 1e3).toISOString().slice(0, 10);
+}
+function fxLookup(bars, tz, maxGapDays = 4) {
+  const pts = bars.map((b) => [barDay(b.time, tz), b.close]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  return (day) => {
+    let lo = 0, hi = pts.length - 1, k = -1;
+    while (lo <= hi) {
+      const mid = lo + hi >> 1;
+      if (pts[mid][0] <= day) {
+        k = mid;
+        lo = mid + 1;
+      } else hi = mid - 1;
+    }
+    if (k < 0) return null;
+    const gap = (Date.parse(day) - Date.parse(pts[k][0])) / 864e5;
+    return gap <= maxGapDays ? pts[k][1] : null;
+  };
+}
+
 // src/lib/analysis.ts
-var RISK_FREE = Number(process.env.NEXT_PUBLIC_RISK_FREE ?? 0.35);
+var RISK_FREE = RISK_FREE_TRY;
 var clamp = (x, lo = -100, hi = 100) => Math.max(lo, Math.min(hi, x));
 var pct = (a, b) => a != null && b != null && b !== 0 ? a / b - 1 : null;
 function ratingFromScore(s) {
@@ -42653,8 +42729,10 @@ function crossedDown(a, b, within) {
   return crossedUp(b, a, within);
 }
 var agoText = (k) => k === 0 ? "bug\xFCn" : `${k} bar \xF6nce`;
-function analyze(symbol2, candles, bench) {
+function analyze(symbol2, candles, bench, opts = {}) {
   const c = candles;
+  const rf = opts.riskFree ?? RISK_FREE;
+  const session = opts.session === void 0 ? BIST_SESSION : opts.session;
   const close = c.map((x) => x.close);
   const vol = c.map((x) => x.volume);
   const price = close.at(-1) ?? 0;
@@ -42702,7 +42780,7 @@ function analyze(symbol2, candles, bench) {
   const bbWidth = v.bbUpper != null && v.bbLower != null && v.bbMiddle ? (v.bbUpper - v.bbLower) / v.bbMiddle : null;
   const atrPercent = v.atr14 != null && price ? v.atr14 / price : null;
   const lastVolAvg = L(volSma20);
-  const sessionFraction = intradayFraction(c.at(-1)?.time ?? 0);
+  const sessionFraction = intradayFraction(c.at(-1)?.time ?? 0, Date.now(), session);
   const volumeRatio = hasVolume && lastVolAvg ? (vol.at(-1) ?? 0) / (lastVolAvg * sessionFraction) : null;
   const obvSlope = hasVolume && obv2.length > 21 && lastVolAvg ? (obv2.at(-1) - obv2.at(-21)) / (lastVolAvg * 20) : null;
   const signals = [];
@@ -42828,10 +42906,10 @@ function analyze(symbol2, candles, bench) {
   const rets = dailyReturns(close.slice(-253));
   const volAnn = rets.length > 20 ? std(rets) * Math.sqrt(252) : null;
   const annRet = rets.length > 20 ? Math.pow(close.at(-1) / close.at(-rets.length - 1), 252 / rets.length) - 1 : null;
-  const sharpe = volAnn && annRet != null ? (annRet - RISK_FREE) / volAnn : null;
+  const sharpe = volAnn && annRet != null ? (annRet - rf) / volAnn : null;
   const downside = rets.filter((r) => r < 0);
   const dd = downside.length > 5 ? Math.sqrt(downside.reduce((a, b) => a + b * b, 0) / rets.length) * Math.sqrt(252) : null;
-  const sortino = dd && annRet != null ? (annRet - RISK_FREE) / dd : null;
+  const sortino = dd && annRet != null ? (annRet - rf) / dd : null;
   const sorted = [...rets].sort((a, b) => a - b);
   const var95 = sorted.length > 50 ? sorted[Math.floor(sorted.length * 0.05)] : null;
   const beta = bench ? computeBeta(c, bench) : null;
@@ -42867,15 +42945,6 @@ function analyze(symbol2, candles, bench) {
     stopSuggestion: stop,
     targetSuggestion: target
   };
-}
-function intradayFraction(barTime, now = Date.now()) {
-  const ist = (ms) => new Date(ms + 3 * 36e5);
-  const bar = ist(barTime * 1e3), cur = ist(now);
-  if (bar.toISOString().slice(0, 10) !== cur.toISOString().slice(0, 10)) return 1;
-  const minutes = cur.getUTCHours() * 60 + cur.getUTCMinutes();
-  const open2 = 10 * 60, close = 18 * 60 + 10;
-  if (minutes >= close) return 1;
-  return Math.min(1, Math.max(0.1, (minutes - open2) / (close - open2)));
 }
 function rsiDivergence(close, rsi2) {
   const n = close.length;
@@ -43143,7 +43212,7 @@ function runBacktest(c, input2) {
       buyHoldReturn: (c.at(-1)?.close ?? first) / first - 1,
       cagr: years > 0 ? Math.pow(final, 1 / years) - 1 : 0,
       maxDrawdown: maxDrawdown(vals),
-      sharpe: sd ? (mean(rets) - RISK_FREE / 252) / sd * Math.sqrt(252) : 0,
+      sharpe: sd ? (mean(rets) - (input2.riskFree ?? RISK_FREE) / 252) / sd * Math.sqrt(252) : 0,
       winRate: trades.length ? wins.length / trades.length : 0,
       profitFactor: gl ? gp / gl : gp > 0 ? Infinity : 0,
       trades: trades.length,
@@ -43292,9 +43361,92 @@ var STOCKS = [
   { code: "GSRAY", name: "Galatasaray", sector: "Spor" },
   { code: "BJKAS", name: "Be\u015Fikta\u015F", sector: "Spor" }
 ];
-var yahoo = (code) => /^[A-Z0-9]{3,6}$/i.test(code) ? `${code.toUpperCase()}.IS` : code;
+var US_STOCKS = [
+  { code: "AAPL", name: "Apple", sector: "Teknoloji", market: "US" },
+  { code: "MSFT", name: "Microsoft", sector: "Teknoloji", market: "US" },
+  { code: "NVDA", name: "NVIDIA", sector: "Yar\u0131 \u0130letken", market: "US" },
+  { code: "AVGO", name: "Broadcom", sector: "Yar\u0131 \u0130letken", market: "US" },
+  { code: "AMD", name: "AMD", sector: "Yar\u0131 \u0130letken", market: "US" },
+  { code: "INTC", name: "Intel", sector: "Yar\u0131 \u0130letken", market: "US" },
+  { code: "QCOM", name: "Qualcomm", sector: "Yar\u0131 \u0130letken", market: "US" },
+  { code: "TSM", name: "TSMC (ADR)", sector: "Yar\u0131 \u0130letken", market: "US" },
+  { code: "MU", name: "Micron", sector: "Yar\u0131 \u0130letken", market: "US" },
+  { code: "ASML", name: "ASML (ADR)", sector: "Yar\u0131 \u0130letken", market: "US" },
+  { code: "ORCL", name: "Oracle", sector: "Teknoloji", market: "US" },
+  { code: "CRM", name: "Salesforce", sector: "Teknoloji", market: "US" },
+  { code: "ADBE", name: "Adobe", sector: "Teknoloji", market: "US" },
+  { code: "IBM", name: "IBM", sector: "Teknoloji", market: "US" },
+  { code: "PLTR", name: "Palantir", sector: "Teknoloji", market: "US" },
+  { code: "CSCO", name: "Cisco", sector: "Teknoloji", market: "US" },
+  { code: "GOOGL", name: "Alphabet", sector: "\u0130leti\u015Fim", market: "US" },
+  { code: "META", name: "Meta Platforms", sector: "\u0130leti\u015Fim", market: "US" },
+  { code: "NFLX", name: "Netflix", sector: "\u0130leti\u015Fim", market: "US" },
+  { code: "DIS", name: "Walt Disney", sector: "\u0130leti\u015Fim", market: "US" },
+  { code: "T", name: "AT&T", sector: "\u0130leti\u015Fim", market: "US" },
+  { code: "VZ", name: "Verizon", sector: "\u0130leti\u015Fim", market: "US" },
+  { code: "AMZN", name: "Amazon", sector: "T\xFCketim", market: "US" },
+  { code: "TSLA", name: "Tesla", sector: "T\xFCketim", market: "US" },
+  { code: "HD", name: "Home Depot", sector: "T\xFCketim", market: "US" },
+  { code: "MCD", name: "McDonald's", sector: "T\xFCketim", market: "US" },
+  { code: "NKE", name: "Nike", sector: "T\xFCketim", market: "US" },
+  { code: "SBUX", name: "Starbucks", sector: "T\xFCketim", market: "US" },
+  { code: "WMT", name: "Walmart", sector: "Temel T\xFCketim", market: "US" },
+  { code: "COST", name: "Costco", sector: "Temel T\xFCketim", market: "US" },
+  { code: "KO", name: "Coca-Cola", sector: "Temel T\xFCketim", market: "US" },
+  { code: "PEP", name: "PepsiCo", sector: "Temel T\xFCketim", market: "US" },
+  { code: "PG", name: "Procter & Gamble", sector: "Temel T\xFCketim", market: "US" },
+  { code: "JPM", name: "JPMorgan Chase", sector: "Finans", market: "US" },
+  { code: "BAC", name: "Bank of America", sector: "Finans", market: "US" },
+  { code: "WFC", name: "Wells Fargo", sector: "Finans", market: "US" },
+  { code: "GS", name: "Goldman Sachs", sector: "Finans", market: "US" },
+  { code: "MS", name: "Morgan Stanley", sector: "Finans", market: "US" },
+  { code: "V", name: "Visa", sector: "Finans", market: "US" },
+  { code: "MA", name: "Mastercard", sector: "Finans", market: "US" },
+  { code: "BRK-B", name: "Berkshire Hathaway", sector: "Finans", market: "US" },
+  { code: "PYPL", name: "PayPal", sector: "Finans", market: "US" },
+  { code: "LLY", name: "Eli Lilly", sector: "Sa\u011Fl\u0131k", market: "US" },
+  { code: "UNH", name: "UnitedHealth", sector: "Sa\u011Fl\u0131k", market: "US" },
+  { code: "JNJ", name: "Johnson & Johnson", sector: "Sa\u011Fl\u0131k", market: "US" },
+  { code: "MRK", name: "Merck", sector: "Sa\u011Fl\u0131k", market: "US" },
+  { code: "ABBV", name: "AbbVie", sector: "Sa\u011Fl\u0131k", market: "US" },
+  { code: "PFE", name: "Pfizer", sector: "Sa\u011Fl\u0131k", market: "US" },
+  { code: "TMO", name: "Thermo Fisher", sector: "Sa\u011Fl\u0131k", market: "US" },
+  { code: "XOM", name: "Exxon Mobil", sector: "Enerji", market: "US" },
+  { code: "CVX", name: "Chevron", sector: "Enerji", market: "US" },
+  { code: "COP", name: "ConocoPhillips", sector: "Enerji", market: "US" },
+  { code: "CAT", name: "Caterpillar", sector: "Sanayi", market: "US" },
+  { code: "GE", name: "GE Aerospace", sector: "Sanayi", market: "US" },
+  { code: "BA", name: "Boeing", sector: "Sanayi", market: "US" },
+  { code: "RTX", name: "RTX", sector: "Savunma", market: "US" },
+  { code: "LMT", name: "Lockheed Martin", sector: "Savunma", market: "US" },
+  { code: "UPS", name: "UPS", sector: "Sanayi", market: "US" },
+  { code: "HON", name: "Honeywell", sector: "Sanayi", market: "US" },
+  { code: "NEE", name: "NextEra Energy", sector: "Kamu Hizmetleri", market: "US" },
+  { code: "LIN", name: "Linde", sector: "Malzeme", market: "US" }
+];
+var BIST_CODES = new Set(STOCKS.map((s) => s.code));
+var US_CODES = new Set(US_STOCKS.map((s) => s.code));
+var isBistCode = (code) => BIST_CODES.has(code.toUpperCase());
+var isBistIndex = (code) => /^X(U[A-Z0-9]{2,4}|BANK|HOLD|GIDA|ELKT|ILTM|KMYA|MANA|TRZM|ULAS|SGRT|TEKS|INSA|TCRT|YORT|GMYO|KAGT|MADN|TAST|SPOR|BLSM|FINK|AKUR|KURY|LBNK|SIST|TUMY|HARZ|KTUM|MESY|BANA|SDAY|YUZO|AGRI)$/.test(code.toUpperCase());
+function yahoo(code) {
+  const c = code.trim().toUpperCase();
+  if (c.endsWith(".US")) return c.slice(0, -3);
+  if (/^[A-Z]{1,5}\.[ABC]$/.test(c)) return c.replace(".", "-");
+  if (US_CODES.has(c) && !BIST_CODES.has(c)) return c;
+  return /^[A-Z0-9]{3,6}$/.test(c) ? `${c}.IS` : c;
+}
 var plain = (sym) => sym.replace(/\.IS$/i, "");
-var findStock = (codeOrSym) => STOCKS.find((s) => s.code === plain(codeOrSym).toUpperCase());
+function codeOf(sym) {
+  const s = sym.trim().toUpperCase();
+  if (s.endsWith(".IS")) return s.slice(0, -3);
+  return yahoo(s) === s ? s : `${s}.US`;
+}
+var findStock = (codeOrSym) => {
+  const s = codeOrSym.trim().toUpperCase();
+  if (s.endsWith(".IS")) return STOCKS.find((x) => x.code === plain(s));
+  const c = s.replace(/\.US$/, "");
+  return (s.endsWith(".US") ? void 0 : STOCKS.find((x) => x.code === c)) ?? US_STOCKS.find((x) => x.code === c);
+};
 var BIST30 = STOCKS.filter((s) => s.bist30);
 var MACRO = [
   { symbol: "XU100.IS", name: "BIST 100", short: "XU100" },
@@ -43309,6 +43461,7 @@ var MACRO = [
   { symbol: "^GSPC", name: "S&P 500", short: "SPX" }
 ];
 var SECTORS = [...new Set(STOCKS.map((s) => s.sector))];
+var US_SECTORS = [...new Set(US_STOCKS.map((s) => s.sector))];
 
 // src/lib/yahoo.ts
 var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
@@ -43508,9 +43661,10 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 var decodeXml = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
-async function getNews(query, limit = 12) {
-  return cached2(`n2:${query.toLowerCase()}`, 10 * 6e4, async () => {
-    const url2 = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=tr&gl=TR&ceid=TR:tr`;
+var NEWS_LOCALES = { tr: "hl=tr&gl=TR&ceid=TR:tr", en: "hl=en-US&gl=US&ceid=US:en" };
+async function getNews(query, limit = 12, locale = "tr") {
+  const all = await cached2(`n3:${locale}:${query.toLowerCase()}`, 10 * 6e4, async () => {
+    const url2 = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&${NEWS_LOCALES[locale]}`;
     const r = await fetch(url2, { signal: AbortSignal.timeout(12e3), headers: { "User-Agent": UA }, cache: "no-store" });
     if (!r.ok) return [];
     const xml = await r.text();
@@ -43524,8 +43678,9 @@ async function getNews(query, limit = 12) {
     });
     const cutoff = Date.now() / 1e3 - 60 * 86400;
     const seen = /* @__PURE__ */ new Set();
-    return items.filter((x) => x.time > cutoff && x.title && !seen.has(x.title) && seen.add(x.title)).sort((a, b) => b.time - a.time).slice(0, limit);
+    return items.filter((x) => x.time > cutoff && x.title && !seen.has(x.title) && seen.add(x.title)).sort((a, b) => b.time - a.time);
   });
+  return all.slice(0, limit);
 }
 
 // src/lib/scanner.ts
@@ -43544,13 +43699,14 @@ async function scan(universe = "all") {
 }
 async function runScan(universe) {
   const key = universe;
-  const list = universe === "bist30" ? BIST30 : STOCKS;
-  const bench = await getHistory("XU100.IS", "2y", "1d").catch(() => null);
+  const list = universe === "bist30" ? BIST30 : universe === "abd" ? US_STOCKS : STOCKS;
+  const prof = profileOf(yahoo(list[0].code));
+  const bench = await getHistory(prof.benchmark, "2y", "1d").catch(() => null);
   const analyses = {};
   const rows = await mapLimit(list, 10, async (s) => {
     const h = await getHistory(yahoo(s.code), "2y", "1d");
     if (h.candles.length < 60) return null;
-    const a = analyze(s.code, h.candles, bench?.candles);
+    const a = analyze(s.code, h.candles, bench?.candles, { riskFree: prof.riskFree, session: prof.session });
     analyses[s.code] = a;
     const row = {
       symbol: s.code,
@@ -43581,16 +43737,25 @@ async function runScan(universe) {
 }
 
 // src/lib/agent-tools.ts
+async function resolveSymbol(input2) {
+  const sym = yahoo(input2);
+  if (!sym.endsWith(".IS")) return sym;
+  const code = sym.slice(0, -3);
+  if (isBistCode(code) || isBistIndex(code)) return sym;
+  const qs = await getQuotes([sym, code]).catch(() => []);
+  if (qs.some((q) => q.symbol === sym)) return sym;
+  return qs.some((q) => q.symbol === code && q.price > 0) ? code : sym;
+}
 var r2 = (x, d = 2) => x == null || !Number.isFinite(x) ? null : +x.toFixed(d);
 var pc = (x) => x == null || !Number.isFinite(x) ? null : `${(x * 100).toFixed(2)}%`;
 var TOOL_DEFS = [
   {
     name: "analyze_stock",
-    description: "Bir BIST hissesinin (veya endeks/d\xF6viz/emtia) kapsaml\u0131 teknik analizini d\xF6nd\xFCr\xFCr: bile\u015Fik teknik skor (-100..+100), alt skorlar, trend, t\xFCm g\xF6stergeler (RSI, MACD, ADX, Bollinger, Stokastik, MFI, CCI, ATR), aktif sinyaller, destek/diren\xE7, Fibonacci, getiriler, risk metrikleri (volatilite, beta, Sharpe, VaR, max d\xFC\u015F\xFC\u015F) ve ATR tabanl\u0131 stop/hedef \xF6nerisi. Hisse yorumlamadan \xF6nce mutlaka bunu \xE7a\u011F\u0131r.",
+    description: "Bir BIST ya da ABD hissesinin (veya endeks/d\xF6viz/emtia) kapsaml\u0131 teknik analizini d\xF6nd\xFCr\xFCr: bile\u015Fik teknik skor (-100..+100), alt skorlar, trend, t\xFCm g\xF6stergeler (RSI, MACD, ADX, Bollinger, Stokastik, MFI, CCI, ATR), aktif sinyaller, destek/diren\xE7, Fibonacci, getiriler, risk metrikleri (volatilite, beta, Sharpe, VaR, max d\xFC\u015F\xFC\u015F) ve ATR tabanl\u0131 stop/hedef \xF6nerisi. Hisse yorumlamadan \xF6nce mutlaka bunu \xE7a\u011F\u0131r.",
     input_schema: {
       type: "object",
       properties: {
-        symbol: { type: "string", description: "BIST kodu (THYAO) veya Yahoo sembol\xFC (XU100.IS, USDTRY=X, GC=F)" },
+        symbol: { type: "string", description: "BIST kodu (THYAO), ABD kodu (AAPL; BIST ile \xE7ak\u0131\u015F\u0131rsa AAPL.US) veya Yahoo sembol\xFC (XU100.IS, USDTRY=X, GC=F)" },
         include_fundamentals: { type: "boolean", description: "Temel verileri (F/K, PD/DD, ROE, marjlar, bor\xE7luluk, analist hedefi) ekle. Varsay\u0131lan true." }
       },
       required: ["symbol"],
@@ -43613,11 +43778,11 @@ var TOOL_DEFS = [
   },
   {
     name: "scan_market",
-    description: "BIST evrenini (~130 hisse) tarar ve teknik skora g\xF6re s\u0131ral\u0131 tablo d\xF6nd\xFCr\xFCr. F\u0131rsat arama, en g\xFC\xE7l\xFC/zay\u0131f hisseler, a\u015F\u0131r\u0131 sat\u0131m, hacim patlamas\u0131, sekt\xF6r filtresi gibi sorular i\xE7in kullan.",
+    description: "BIST evrenini (~120 hisse) ya da ABD b\xFCy\xFCk \u015Firketlerini (universe: abd, ~60 hisse) tarar ve teknik skora g\xF6re s\u0131ral\u0131 tablo d\xF6nd\xFCr\xFCr. F\u0131rsat arama, en g\xFC\xE7l\xFC/zay\u0131f hisseler, a\u015F\u0131r\u0131 sat\u0131m, hacim patlamas\u0131, sekt\xF6r filtresi gibi sorular i\xE7in kullan.",
     input_schema: {
       type: "object",
       properties: {
-        universe: { type: "string", enum: ["bist30", "all"], description: "Varsay\u0131lan all" },
+        universe: { type: "string", enum: ["bist30", "all", "abd"], description: "Varsay\u0131lan all (BIST); abd = ABD b\xFCy\xFCk \u015Firketleri" },
         sort_by: { type: "string", enum: ["score", "-score", "rsi", "-rsi", "m1", "-m1", "m3", "-m3", "y1", "-y1", "volumeRatio", "volatility", "-volatility", "changePercent", "-changePercent"], description: "S\u0131ralama alan\u0131; '-' \xF6neki artan s\u0131ralama demektir. Varsay\u0131lan score (azalan)." },
         sector: { type: "string", description: "Sekt\xF6r filtresi (\xF6r. Bankac\u0131l\u0131k, Enerji, Savunma, Holding, Metal, Perakende, GYO...)" },
         min_score: { type: "number" },
@@ -43665,10 +43830,10 @@ var TOOL_DEFS = [
   },
   {
     name: "get_news",
-    description: "T\xFCrk\xE7e haber ba\u015Fl\u0131klar\u0131n\u0131 h\u0131zl\u0131ca getirir (son 60 g\xFCn, Google News; en yeni \xF6nce). Bir hisse kodu (\xF6r. THYAO) veya konu (\xF6r. 'TCMB faiz karar\u0131', 'borsa istanbul') ver. Ba\u015Fl\u0131klar yeterli de\u011Filse ayr\u0131nt\u0131 i\xE7in web_search kullan.",
+    description: "Haber ba\u015Fl\u0131klar\u0131n\u0131 h\u0131zl\u0131ca getirir (son 60 g\xFCn, Google News; en yeni \xF6nce). Bir hisse kodu (\xF6r. THYAO, AAPL) veya konu (\xF6r. 'TCMB faiz karar\u0131', 'borsa istanbul') ver. ABD hisselerinde varsay\u0131lan \u0130ngilizce kaynaklard\u0131r. Ba\u015Fl\u0131klar yeterli de\u011Filse ayr\u0131nt\u0131 i\xE7in web_search kullan.",
     input_schema: {
       type: "object",
-      properties: { query: { type: "string" }, limit: { type: "number", description: "En fazla 20, varsay\u0131lan 10" } },
+      properties: { query: { type: "string" }, limit: { type: "number", description: "En fazla 20, varsay\u0131lan 10" }, language: { type: "string", enum: ["tr", "en"], description: "Kaynak dili; verilmezse ABD hissesi i\xE7in en, di\u011Ferleri i\xE7in tr" } },
       required: ["query"],
       additionalProperties: false
     }
@@ -43697,7 +43862,7 @@ var S = {
   analyze_stock: external_exports.object({ symbol: external_exports.string().min(1), include_fundamentals: external_exports.boolean().optional() }),
   get_price_history: external_exports.object({ symbol: external_exports.string().min(1), range: external_exports.enum(["5d", "1mo", "3mo", "6mo", "1y", "2y", "5y"]), interval: external_exports.enum(["15m", "60m", "1d", "1wk", "1mo"]) }),
   scan_market: external_exports.object({
-    universe: external_exports.enum(["bist30", "all"]).optional(),
+    universe: external_exports.enum(["bist30", "all", "abd"]).optional(),
     sort_by: external_exports.string().optional(),
     sector: external_exports.string().optional(),
     min_score: external_exports.number().optional(),
@@ -43715,26 +43880,29 @@ var S = {
     take_profit: external_exports.number().min(0).max(10).optional()
   }),
   compare_stocks: external_exports.object({ symbols: external_exports.array(external_exports.string()).min(2).max(8), range: external_exports.enum(["1mo", "3mo", "6mo", "1y", "2y", "5y"]).optional() }),
-  get_news: external_exports.object({ query: external_exports.string().min(1).max(100), limit: external_exports.number().optional() }),
+  get_news: external_exports.object({ query: external_exports.string().min(1).max(100), limit: external_exports.number().optional(), language: external_exports.enum(["tr", "en"]).optional() }),
   analyze_portfolio: external_exports.object({ positions: external_exports.array(external_exports.object({ symbol: external_exports.string(), quantity: external_exports.number(), cost: external_exports.number().optional() })).optional() })
 };
 async function executeTool(name, input2, ctx) {
   switch (name) {
     case "analyze_stock": {
       const { symbol: symbol2, include_fundamentals = true } = S.analyze_stock.parse(input2);
-      const sym = yahoo(symbol2.toUpperCase());
+      const sym = await resolveSymbol(symbol2);
+      const prof = profileOf(sym);
+      const isEquity = prof.market === "BIST" ? !isBistIndex(sym.slice(0, -3)) : prof.market === "US" && !sym.startsWith("^");
       const [h, bench, f] = await Promise.all([
         getHistory(sym, "2y", "1d"),
-        getHistory("XU100.IS", "2y", "1d").catch(() => null),
-        include_fundamentals && sym.endsWith(".IS") && !sym.startsWith("XU") ? getFundamentals(sym).catch(() => null) : Promise.resolve(null)
+        sym === prof.benchmark ? Promise.resolve(null) : getHistory(prof.benchmark, "2y", "1d").catch(() => null),
+        include_fundamentals && isEquity ? getFundamentals(sym).catch(() => null) : Promise.resolve(null)
       ]);
-      const a = analyze(symbol2.toUpperCase(), h.candles, bench?.candles);
+      const a = analyze(sym, h.candles, bench?.candles, { riskFree: prof.riskFree, session: prof.session });
       return {
         symbol: sym,
+        market: prof.market,
         name: findStock(sym)?.name ?? h.name,
         sector: findStock(sym)?.sector,
         currency: h.currency,
-        last_bar_date: dayKey(a.asOf),
+        last_bar_date: barDay(a.asOf, h.exchangeTimezone),
         price: r2(a.price, 4),
         change_1d: pc(a.changePercent),
         technical_score: a.score,
@@ -43746,9 +43914,11 @@ async function executeTool(name, input2, ctx) {
         risk: {
           volatility_annual: pc(a.risk.volatilityAnnual),
           max_drawdown_1y: pc(a.risk.maxDrawdown),
-          sharpe_vs_tl_rf: r2(a.risk.sharpe),
+          sharpe: r2(a.risk.sharpe),
           sortino: r2(a.risk.sortino),
-          beta_vs_xu100: r2(a.risk.beta),
+          risk_free_assumption: prof.riskFreeLabel,
+          beta: r2(a.risk.beta),
+          beta_benchmark: prof.benchmarkName,
           daily_var95: pc(a.risk.var95),
           high_52w: r2(a.risk.high52),
           low_52w: r2(a.risk.low52),
@@ -43788,13 +43958,13 @@ async function executeTool(name, input2, ctx) {
     }
     case "get_price_history": {
       const { symbol: symbol2, range, interval } = S.get_price_history.parse(input2);
-      const h = await getHistory(yahoo(symbol2.toUpperCase()), range, interval);
+      const h = await getHistory(await resolveSymbol(symbol2), range, interval);
       const bars = h.candles.slice(-120);
       return {
         symbol: h.symbol,
         currency: h.currency,
         columns: ["date", "open", "high", "low", "close", "volume"],
-        bars: bars.map((c) => [interval.endsWith("m") ? new Date(c.time * 1e3).toISOString().slice(0, 16) : dayKey(c.time), r2(c.open), r2(c.high), r2(c.low), r2(c.close), Math.round(c.volume)]),
+        bars: bars.map((c) => [interval.endsWith("m") ? new Date(c.time * 1e3).toISOString().slice(0, 16) : barDay(c.time, h.exchangeTimezone), r2(c.open), r2(c.high), r2(c.low), r2(c.close), Math.round(c.volume)]),
         truncated: h.candles.length > 120
       };
     }
@@ -43815,6 +43985,7 @@ async function executeTool(name, input2, ctx) {
       });
       const lim = Math.min(Math.max(p.limit ?? 15, 1), 40);
       return {
+        currency: p.universe === "abd" ? "USD" : "TRY",
         scanned: rows.length,
         matched: list.length,
         rows: list.slice(0, lim).map((r) => ({
@@ -43862,12 +44033,16 @@ async function executeTool(name, input2, ctx) {
     }
     case "run_backtest": {
       const p = S.run_backtest.parse(input2);
-      const h = await getHistory(yahoo(p.symbol.toUpperCase()), p.range ?? "5y", "1d");
-      const r = runBacktest(h.candles, { strategy: p.strategy, params: p.params ?? {}, stopLoss: p.stop_loss, takeProfit: p.take_profit });
+      const sym = await resolveSymbol(p.symbol);
+      const prof = profileOf(sym);
+      const h = await getHistory(sym, p.range ?? "5y", "1d");
+      const r = runBacktest(h.candles, { strategy: p.strategy, params: p.params ?? {}, stopLoss: p.stop_loss, takeProfit: p.take_profit, riskFree: prof.riskFree });
       const m = r.metrics;
       return {
         symbol: h.symbol,
+        currency: h.currency,
         strategy: p.strategy,
+        sharpe_risk_free: prof.riskFreeLabel,
         period: `${dayKey(h.candles[0].time)} \u2192 ${dayKey(h.candles.at(-1).time)}`,
         commission: "0.2% tek y\xF6n",
         total_return: pc(m.totalReturn),
@@ -43885,14 +44060,15 @@ async function executeTool(name, input2, ctx) {
         worst_trade: pc(m.worstTrade),
         currently_in_position: r.inPosition,
         last_trades: r.trades.slice(-6).map((t) => ({ entry: dayKey(t.entryTime), exit: dayKey(t.exitTime), ret: pc(t.ret), reason: t.reason })),
-        note: "Ge\xE7mi\u015F performans gelece\u011Fin garantisi de\u011Fildir; TL bazl\u0131 getiriler enflasyonu i\xE7erir."
+        note: h.currency === "TRY" ? "Ge\xE7mi\u015F performans gelece\u011Fin garantisi de\u011Fildir; TL bazl\u0131 getiriler enflasyonu i\xE7erir." : `Ge\xE7mi\u015F performans gelece\u011Fin garantisi de\u011Fildir; getiriler ${h.currency} cinsindendir.`
       };
     }
     case "compare_stocks": {
       const p = S.compare_stocks.parse(input2);
-      const hs = await Promise.all(p.symbols.map((s) => getHistory(yahoo(s.toUpperCase()), p.range ?? "1y", "1d").catch(() => null)));
+      const syms = await Promise.all(p.symbols.map((s) => resolveSymbol(s)));
+      const hs = await Promise.all(syms.map((s) => getHistory(s, p.range ?? "1y", "1d").catch(() => null)));
       const v = hs.filter((h) => !!h && h.candles.length > 5);
-      const maps = v.map((h) => new Map(h.candles.map((c) => [dayKey(c.time), c.close])));
+      const maps = v.map((h) => new Map(h.candles.map((c) => [barDay(c.time, h.exchangeTimezone), c.close])));
       const days = [...maps[0]?.keys() ?? []].filter((d) => maps.every((m) => m.has(d))).sort();
       const closes = maps.map((m) => days.map((d) => m.get(d)));
       const rets = closes.map((c) => dailyReturns(c));
@@ -43901,42 +44077,81 @@ async function executeTool(name, input2, ctx) {
         stats: v.map((h, i) => {
           const vol = std(rets[i]) * Math.sqrt(252);
           const tot = closes[i].at(-1) / closes[i][0] - 1;
-          return { symbol: h.symbol, total_return: pc(tot), volatility_annual: pc(vol), max_drawdown: pc(maxDrawdown(closes[i])), return_per_risk: r2(vol ? tot / vol : 0) };
+          return { symbol: h.symbol, currency: h.currency, total_return: pc(tot), volatility_annual: pc(vol), max_drawdown: pc(maxDrawdown(closes[i])), return_per_risk: r2(vol ? tot / vol : 0) };
         }),
         correlation: Object.fromEntries(v.map((h, i) => [h.symbol, Object.fromEntries(v.map((h2, j) => [h2.symbol, r2(corr(rets[i], rets[j]))]))]))
       };
     }
     case "get_news": {
       const p = S.get_news.parse(input2);
-      const q = findStock(p.query) ? `${p.query.toUpperCase()} hisse` : p.query;
-      const items = await getNews(q, Math.min(Math.max(p.limit ?? 10, 1), 20));
-      return { query: q, items: items.map((n) => ({ date: new Date(n.time * 1e3).toISOString().slice(0, 16).replace("T", " "), source: n.source, title: n.title, link: n.link })) };
+      const raw = p.query.trim();
+      let ticker = null;
+      if (/^[A-Z0-9][A-Z0-9.-]{0,8}$/.test(raw)) {
+        const sym = await resolveSymbol(raw);
+        const st = findStock(sym);
+        const listed = st || (await getQuotes([sym]).catch(() => [])).some((x) => x.symbol === sym && x.price > 0);
+        if (listed) ticker = { sym, market: marketOf(sym), label: st?.name ?? sym };
+      }
+      const lang = p.language ?? (ticker?.market === "US" ? "en" : "tr");
+      const q = ticker ? ticker.market === "US" ? `${ticker.label} stock` : `${ticker.sym.replace(/\.IS$/, "")} hisse` : raw;
+      const items = await getNews(q, Math.min(Math.max(p.limit ?? 10, 1), 20), lang);
+      return { query: q, language: lang, items: items.map((n) => ({ date: new Date(n.time * 1e3).toISOString().slice(0, 16).replace("T", " "), source: n.source, title: n.title, link: n.link })) };
     }
     case "analyze_portfolio": {
       const p = S.analyze_portfolio.parse(input2);
       const pos = p.positions?.length ? p.positions : ctx.portfolio ?? [];
       if (!pos.length) return { error: "Portf\xF6y bo\u015F. Kullan\u0131c\u0131dan pozisyonlar\u0131n\u0131 Portf\xF6y sayfas\u0131na eklemesini isteyin veya pozisyonlar\u0131 parametre olarak verin." };
-      const syms = pos.map((x) => yahoo(x.symbol.toUpperCase()));
-      const [quotes, hs, bench] = await Promise.all([
+      const syms = await Promise.all(pos.map((x) => resolveSymbol(x.symbol)));
+      const benchSyms = [...new Set(syms.map((s) => profileOf(s).benchmark))];
+      const [quotes, hs, benchList] = await Promise.all([
         getQuotes(syms),
         Promise.all(syms.map((s) => getHistory(s, "1y", "1d").catch(() => null))),
-        getHistory("XU100.IS", "1y", "1d").catch(() => null)
+        Promise.all(benchSyms.map((b) => getHistory(b, "1y", "1d").catch(() => null)))
       ]);
-      const rows = pos.map((x, i) => {
+      const benches = new Map(benchSyms.map((b, k) => [b, benchList[k]]));
+      const currencies = syms.map((s, i) => quotes.find((q) => q.symbol === s)?.currency ?? hs[i]?.currency ?? "TRY");
+      const foreign = [...new Set(currencies.filter((c) => c !== "TRY"))];
+      const [fxQuotes, fxHists] = await Promise.all([
+        foreign.length ? getQuotes(foreign.map((c) => `${c}TRY=X`)).catch(() => []) : Promise.resolve([]),
+        Promise.all(foreign.map((c) => getHistory(`${c}TRY=X`, "1y", "1d").catch(() => null)))
+      ]);
+      const fxNow = (c) => c === "TRY" ? 1 : fxQuotes.find((q) => q.symbol === `${c}TRY=X`)?.price || fxHists[foreign.indexOf(c)]?.price || null;
+      const priced = pos.map((_, i) => i).filter((i) => fxNow(currencies[i]) != null);
+      const noFx = pos.map((_, i) => i).filter((i) => !priced.includes(i)).map((i) => `${syms[i]} (${currencies[i]})`);
+      if (!priced.length) throw new Error(`Kur al\u0131namad\u0131 (${noFx.join(", ")}); portf\xF6y TL'ye \xE7evrilemedi. Biraz sonra tekrar deneyin.`);
+      const fxDaily = new Map(foreign.map((c, k) => [c, fxHists[k]?.candles.length ? fxLookup(fxHists[k].candles, fxHists[k].exchangeTimezone) : null]));
+      const rows = priced.map((i) => {
+        const x = pos[i];
         const q = quotes.find((qq) => qq.symbol === syms[i]);
+        const cur = currencies[i];
+        const fx = fxNow(cur);
         const price = q?.price ?? hs[i]?.price ?? 0;
-        const value = price * x.quantity;
-        const a = hs[i] ? analyze(x.symbol, hs[i].candles, bench?.candles) : null;
-        return { symbol: syms[i], sector: findStock(syms[i])?.sector ?? "Di\u011Fer", quantity: x.quantity, cost: x.cost ?? null, price, value, pnl: x.cost ? (price - x.cost) * x.quantity : null, pnl_pct: x.cost ? price / x.cost - 1 : null, score: a?.score ?? null, rating: a?.rating ?? null, beta: a?.risk.beta ?? null, vol: a?.risk.volatilityAnnual ?? null };
+        const value = price * x.quantity * fx;
+        const prof = profileOf(syms[i]);
+        const a = hs[i] ? analyze(syms[i], hs[i].candles, benches.get(prof.benchmark)?.candles, { riskFree: prof.riskFree, session: prof.session }) : null;
+        return { idx: i, symbol: syms[i], market: marketOf(syms[i]), currency: cur, fx_to_try: cur === "TRY" ? null : fx, sector: findStock(syms[i])?.sector ?? "Di\u011Fer", quantity: x.quantity, cost: x.cost ?? null, price, value, pnl: x.cost ? (price - x.cost) * x.quantity * fx : null, pnl_pct: x.cost ? price / x.cost - 1 : null, score: a?.score ?? null, rating: a?.rating ?? null, beta: a?.risk.beta ?? null, beta_benchmark: prof.benchmarkName, vol: a?.risk.volatilityAnnual ?? null };
       });
       const total = rows.reduce((s, r) => s + r.value, 0) || 1;
-      const okIdx = rows.map((_, i) => i).filter((i) => hs[i] && hs[i].candles.length > 20);
-      const missing = rows.filter((_, i) => !okIdx.includes(i)).map((r) => r.symbol);
-      const maps = okIdx.map((i) => new Map(hs[i].candles.map((c) => [dayKey(c.time), c.close])));
+      const okIdx = rows.map((_, k) => k).filter((k) => {
+        const h = hs[rows[k].idx];
+        return h && h.candles.length > 20 && (rows[k].currency === "TRY" || fxDaily.get(rows[k].currency));
+      });
+      const missing = rows.filter((_, k) => !okIdx.includes(k)).map((r) => r.symbol);
+      const maps = okIdx.map((k) => {
+        const h = hs[rows[k].idx];
+        const fxAt = fxDaily.get(rows[k].currency);
+        const m = /* @__PURE__ */ new Map();
+        for (const c of h.candles) {
+          const d = barDay(c.time, h.exchangeTimezone);
+          const fx = fxAt ? fxAt(d) : 1;
+          if (fx) m.set(d, c.close * fx);
+        }
+        return m;
+      });
       const days = [...maps[0]?.keys() ?? []].filter((d) => maps.every((m) => m.has(d))).sort();
-      const okTotal = okIdx.reduce((s2, i) => s2 + rows[i].value, 0) || 1;
+      const okTotal = okIdx.reduce((s2, k) => s2 + rows[k].value, 0) || 1;
       const w = rows.map((r) => r.value / total);
-      const wOk = okIdx.map((i) => rows[i].value / okTotal);
+      const wOk = okIdx.map((k) => rows[k].value / okTotal);
       const pr = [];
       for (let k = 1; k < days.length; k++) pr.push(maps.reduce((s2, m, j) => s2 + wOk[j] * (m.get(days[k]) / m.get(days[k - 1]) - 1), 0));
       const sectorW = {};
@@ -43947,19 +44162,27 @@ async function executeTool(name, input2, ctx) {
         cSum += corr(rets[i], rets[j]);
         cN++;
       }
-      const totalCost = rows.reduce((s, r) => s + (r.cost ? r.cost * r.quantity : r.value), 0);
+      const totalCost = rows.reduce((s, r) => s + (r.cost ? r.cost * r.quantity * (r.fx_to_try ?? 1) : r.value), 0);
+      const notes = [
+        ...foreign.length ? [`${foreign.join(", ")} cinsinden pozisyonlar g\xFCncel kurla TL'ye \xE7evrildi; maliyetler de ayn\u0131 para biriminde ve g\xFCncel kurla \xE7evrildi\u011Fi i\xE7in K/Z kur fark\u0131n\u0131 i\xE7ermez. Risk serisi (volatilite, d\xFC\u015F\xFC\u015F, korelasyon) g\xFCnl\xFCk kurla TL baz\u0131ndad\u0131r.`] : [],
+        ...missing.length ? [`Fiyat ya da kur ge\xE7mi\u015Fi al\u0131namad\u0131\u011F\u0131 i\xE7in risk hesaplar\u0131na dahil edilmeyenler: ${missing.join(", ")}.`] : [],
+        ...noFx.length ? [`TL kuru bulunamad\u0131\u011F\u0131 i\xE7in portf\xF6ye dahil edilmeyenler: ${noFx.join(", ")}.`] : [],
+        ...new Set(rows.map((r) => r.beta_benchmark)).size > 1 ? ["Portf\xF6y betas\u0131, her pozisyonun kendi piyasa endeksine (BIST 100 / S&P 500) g\xF6re betas\u0131n\u0131n a\u011F\u0131rl\u0131kl\u0131 ortalamas\u0131d\u0131r; kaba bir \xF6zettir."] : []
+      ];
       return {
+        currency: "TRY",
         total_value_tl: r2(total, 0),
         total_pnl_tl: r2(total - totalCost, 0),
         total_pnl_pct: pc(total / totalCost - 1),
-        positions: rows.map((r) => ({ ...r, price: r2(r.price), value: r2(r.value, 0), weight: pc(r.value / total), pnl: r2(r.pnl, 0), pnl_pct: pc(r.pnl_pct), beta: r2(r.beta), vol: pc(r.vol) })),
+        positions: rows.map((r) => ({ ...r, idx: void 0, price: r2(r.price), fx_to_try: r2(r.fx_to_try, 4), value_tl: r2(r.value, 0), value: void 0, weight: pc(r.value / total), pnl: r2(r.pnl, 0), pnl_pct: pc(r.pnl_pct), beta: r2(r.beta), vol: pc(r.vol) })),
         sector_weights: Object.fromEntries(Object.entries(sectorW).map(([k, v]) => [k, pc(v)])),
         portfolio_volatility_annual: pc(pr.length > 20 ? std(pr) * Math.sqrt(252) : null),
+        // Beta her pozisyonun kendi piyasa endeksine göredir (BIST 100 / S&P 500); karışık portföyde kaba bir özet
         portfolio_beta: r2(rows.reduce((s, r, i) => s + (r.beta ?? 1) * w[i], 0)),
         weighted_technical_score: r2(rows.reduce((s, r, i) => s + (r.score ?? 0) * w[i], 0), 0),
         avg_pairwise_correlation: r2(cN ? cSum / cN : null),
         max_drawdown_1y: pc(pr.length ? maxDrawdown(cumulative(pr)) : null),
-        ...missing.length ? { note: `Fiyat ge\xE7mi\u015Fi al\u0131namad\u0131\u011F\u0131 i\xE7in risk hesaplar\u0131na dahil edilmeyenler: ${missing.join(", ")}` } : {}
+        ...notes.length ? { note: notes.join(" ") } : {}
       };
     }
   }
@@ -44068,17 +44291,17 @@ function update(fn) {
 
 // src/lib/mcp-server.ts
 var WEB = (process.env.BORSA_WEB_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");
-var VERSION = "1.0.0";
+var VERSION = "1.1.0";
 function createBorsaServer(opts = {}) {
   const server = new McpServer(
     { name: "borsa", title: "Borsa Zek\xE2", version: VERSION },
     {
       instructions: [
-        "Borsa Zek\xE2: Borsa \u0130stanbul (BIST) i\xE7in canl\u0131 (\u224815 dk gecikmeli) veri, 16 teknik g\xF6sterge, bile\u015Fik teknik skor (-100..+100), piyasa taray\u0131c\u0131, strateji backtest'i, kar\u015F\u0131la\u015Ft\u0131rma, T\xFCrk\xE7e haberler ve kullan\u0131c\u0131n\u0131n kal\u0131c\u0131 portf\xF6y\xFC/izleme listesi/profili.",
+        "Borsa Zek\xE2: Borsa \u0130stanbul (BIST) ve ABD hisseleri i\xE7in canl\u0131 (\u224815 dk gecikmeli) veri, 16 teknik g\xF6sterge, bile\u015Fik teknik skor (-100..+100), piyasa taray\u0131c\u0131 (BIST ve ABD), strateji backtest'i, kar\u015F\u0131la\u015Ft\u0131rma, haberler (T\xFCrk\xE7e; ABD hisselerinde \u0130ngilizce) ve kullan\u0131c\u0131n\u0131n kal\u0131c\u0131 portf\xF6y\xFC/izleme listesi/profili.",
         "Kurallar: Hi\xE7bir fiyat\u0131, g\xF6stergeyi ya da haberi uydurma; her say\u0131sal iddiay\u0131 bu ara\xE7lardan al. Ba\u011F\u0131ms\u0131z \xE7a\u011Fr\u0131lar\u0131 paralel yap. Kullan\u0131c\u0131ya T\xFCrk\xE7e cevap ver.",
-        "Hisse kodlar\u0131 BIST format\u0131nda (THYAO, ASELS). Endeks/d\xF6viz/emtia i\xE7in Yahoo sembolleri: XU100.IS, XU030.IS, XBANK.IS, USDTRY=X, EURTRY=X, GC=F (ons alt\u0131n), BZ=F (Brent), BTC-USD, ^GSPC.",
+        "Hisse kodlar\u0131: BIST (THYAO, ASELS) ya da ABD (AAPL, NVDA, BRK-B). Ayn\u0131 kod iki borsada da varsa BIST \xF6nceliklidir; ABD i\xE7in KOD.US yaz. Endeks/d\xF6viz/emtia i\xE7in Yahoo sembolleri: XU100.IS, XU030.IS, XBANK.IS, ^GSPC (S&P 500), ^IXIC (Nasdaq), USDTRY=X, EURTRY=X, GC=F (ons alt\u0131n), BZ=F (Brent), BTC-USD.",
         "G\xF6rsel: terminal_grafik arac\u0131n\u0131n \xE7\u0131kt\u0131s\u0131n\u0131 kod blo\u011Fu i\xE7inde oldu\u011Fu gibi g\xF6ster. Ayr\u0131nt\u0131l\u0131 etkile\u015Fimli grafik i\xE7in hisse_analizi \xE7\u0131kt\u0131s\u0131ndaki web_grafik ba\u011Flant\u0131s\u0131n\u0131 ver (web uygulamas\u0131 \xE7al\u0131\u015F\u0131yorsa a\xE7\u0131l\u0131r).",
-        "Skor: \u226550 G\xFC\xE7l\xFC Al, 15..50 Al, -15..15 N\xF6tr, -50..-15 Sat, \u2264-50 G\xFC\xE7l\xFC Sat. Skor bir karar de\u011Fil, \xF6zettir; trend/momentum/hacim/risk \xE7eli\u015Fkilerini a\xE7\u0131k\xE7a s\xF6yle. TL getirileri enflasyon i\xE7erir; gerekti\u011Finde USDTRY=X ve XU100.IS ile g\xF6reli de\u011Ferlendir.",
+        "Skor: \u226550 G\xFC\xE7l\xFC Al, 15..50 Al, -15..15 N\xF6tr, -50..-15 Sat, \u2264-50 G\xFC\xE7l\xFC Sat. Skor bir karar de\u011Fil, \xF6zettir; trend/momentum/hacim/risk \xE7eli\u015Fkilerini a\xE7\u0131k\xE7a s\xF6yle. Her hisse kendi piyasas\u0131n\u0131n \xF6l\xE7\xFCt\xFCyle analiz edilir (BIST: BIST 100 betas\u0131 ve TL faizi; ABD: S&P 500 betas\u0131 ve USD faizi). TL getirileri enflasyon i\xE7erir; gerekti\u011Finde USDTRY=X ve XU100.IS ile g\xF6reli de\u011Ferlendir. ABD hisselerinde fiyatlar USD'dir; TL'li yat\u0131r\u0131mc\u0131 i\xE7in kur etkisini ayr\u0131ca belirt.",
         "Yat\u0131r\u0131m tavsiyesi verme; senaryolar, seviyeler ve risk y\xF6netimiyle olas\u0131l\u0131k dilinde konu\u015F."
       ].join("\n")
     }
@@ -44098,7 +44321,7 @@ function createBorsaServer(opts = {}) {
     }
   };
   const RO = { readOnlyHint: true, openWorldHint: true };
-  const sym = external_exports.string().min(1).max(20).describe("BIST kodu (THYAO) ya da Yahoo sembol\xFC (XU100.IS, USDTRY=X, GC=F)");
+  const sym = external_exports.string().min(1).max(20).describe("BIST kodu (THYAO), ABD kodu (AAPL; \xE7ak\u0131\u015Fmada AAPL.US) ya da Yahoo sembol\xFC (XU100.IS, ^GSPC, USDTRY=X, GC=F)");
   server.registerTool(
     "piyasa_ozeti",
     {
@@ -44118,13 +44341,14 @@ function createBorsaServer(opts = {}) {
       annotations: RO
     },
     run(async ({ semboller }) => {
-      const q = await getQuotes(semboller.map((s) => yahoo(s)));
+      const q = await getQuotes(await Promise.all(semboller.map((s) => resolveSymbol(s))));
       return q.map((x) => ({
-        sembol: plain(x.symbol),
+        sembol: codeOf(x.symbol),
         ad: findStock(x.symbol)?.name ?? x.name,
+        para_birimi: x.currency,
         fiyat: x.price,
         degisim_yuzde: +x.changePercent.toFixed(2),
-        hacim_tl_mn: +(x.price * x.volume / 1e6).toFixed(1),
+        islem_hacmi_mn: +(x.price * x.volume / 1e6).toFixed(1),
         gun_ici: [x.dayLow, x.dayHigh],
         hafta52: [x.low52, x.high52],
         piyasa_degeri: x.marketCap || null,
@@ -44142,7 +44366,8 @@ function createBorsaServer(opts = {}) {
     },
     run(async ({ sembol, temel_veriler }) => {
       const r = await executeTool("analyze_stock", { symbol: sembol, include_fundamentals: temel_veriler ?? true }, {});
-      const h = await getHistory(yahoo(sembol.toUpperCase()), "6mo", "1d").catch(() => null);
+      const s = r.symbol ?? await resolveSymbol(sembol);
+      const h = await getHistory(s, "6mo", "1d").catch(() => null);
       const score = r.technical_score;
       return {
         ...r,
@@ -44150,7 +44375,7 @@ function createBorsaServer(opts = {}) {
           skor_terazisi: `${scoreBar(score)} ${score > 0 ? "+" : ""}${score} ${r.rating}`,
           son_6_ay: h ? sparkline(h.candles.map((c) => c.close), 48) : null
         },
-        web_grafik: `${WEB}/hisse/${encodeURIComponent(plain(yahoo(sembol.toUpperCase())))}`
+        web_grafik: `${WEB}/hisse/${encodeURIComponent(codeOf(s))}`
       };
     })
   );
@@ -44169,18 +44394,19 @@ function createBorsaServer(opts = {}) {
       annotations: RO
     },
     run(async (a) => {
-      const s = yahoo(a.sembol.toUpperCase());
+      const s = await resolveSymbol(a.sembol);
+      const prof = profileOf(s);
       const range = a.donem ?? "6mo";
       const interval = range === "5y" ? "1wk" : "1d";
       const [h, daily] = await Promise.all([getHistory(s, range, interval), getHistory(s, "2y", "1d")]);
-      const an = analyze(plain(s), daily.candles);
+      const an = analyze(s, daily.candles, void 0, { riskFree: prof.riskFree, session: prof.session });
       const near = [
         ...an.levels.filter((l) => l.kind === "diren\xE7").sort((x, y) => x.price - y.price).slice(0, 1),
         ...an.levels.filter((l) => l.kind === "destek").sort((x, y) => y.price - x.price).slice(0, 2)
       ];
       const levels = a.seviyeler === false ? [] : near.map((l) => ({ price: l.price, label: `${l.kind === "destek" ? "Destek" : "Diren\xE7"} ${l.price.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}` }));
       const first = h.candles[0]?.close ?? 0, last2 = h.candles.at(-1)?.close ?? 0;
-      const title = `${plain(s)} \xB7 ${range} \xB7 son ${last2.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} (d\xF6nem ${first ? `${last2 >= first ? "+" : "\u2212"}%${Math.abs((last2 / first - 1) * 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 })}` : "?"}) \xB7 skor ${an.score > 0 ? "+" : ""}${an.score} ${an.rating}`;
+      const title = `${codeOf(s)} \xB7 ${range} \xB7 son ${last2.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}${h.currency && h.currency !== "TRY" ? ` ${h.currency}` : ""} (d\xF6nem ${first ? `${last2 >= first ? "+" : "\u2212"}%${Math.abs((last2 / first - 1) * 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 })}` : "?"}) \xB7 skor ${an.score > 0 ? "+" : ""}${an.score} ${an.rating}`;
       return areaChart(h.candles, { width: a.genislik ?? 72, height: a.yukseklik ?? 14, levels, title });
     })
   );
@@ -44203,9 +44429,9 @@ function createBorsaServer(opts = {}) {
     "piyasa_tarama",
     {
       title: "Piyasa taramas\u0131",
-      description: `~${STOCKS.length} BIST hissesini tarar; teknik skor, RSI, ADX, hacim oran\u0131, getiriler, volatilite, 52H zirveye uzakl\u0131k ve ba\u015Fl\u0131ca sinyallerle d\xF6ner. Do\u011Fal dildeki istekleri (\xF6r. 'a\u015F\u0131r\u0131 sat\u0131mdaki bankalar', 'hacimle y\xFCkselen enerji') bu filtrelere \xE7evir: a\u015F\u0131r\u0131 sat\u0131m \u2192 rsi_en_fazla 30; g\xFC\xE7l\xFC trend \u2192 ADX \u2265 25 (sonu\xE7ta filtrele); hacim art\u0131\u015F\u0131 \u2192 s\u0131ralama volumeRatio. Sekt\xF6rler: ${SECTORS.join(", ")}.`,
+      description: `~${STOCKS.length} BIST hissesini (evren all/bist30) ya da ~${US_STOCKS.length} b\xFCy\xFCk ABD hissesini (evren abd) tarar; teknik skor, RSI, ADX, hacim oran\u0131, getiriler, volatilite, 52H zirveye uzakl\u0131k ve ba\u015Fl\u0131ca sinyallerle d\xF6ner. Do\u011Fal dildeki istekleri (\xF6r. 'a\u015F\u0131r\u0131 sat\u0131mdaki bankalar', 'hacimle y\xFCkselen enerji') bu filtrelere \xE7evir: a\u015F\u0131r\u0131 sat\u0131m \u2192 rsi_en_fazla 30; g\xFC\xE7l\xFC trend \u2192 ADX \u2265 25 (sonu\xE7ta filtrele); hacim art\u0131\u015F\u0131 \u2192 s\u0131ralama volumeRatio. BIST sekt\xF6rleri: ${SECTORS.join(", ")}. ABD sekt\xF6rleri: ${US_SECTORS.join(", ")}.`,
       inputSchema: {
-        evren: external_exports.enum(["bist30", "all"]).optional(),
+        evren: external_exports.enum(["bist30", "all", "abd"]).optional().describe("Varsay\u0131lan all (BIST); abd = ABD b\xFCy\xFCk \u015Firketleri"),
         sirala: external_exports.enum(SORTS).optional().describe("'-' \xF6neki artan s\u0131ralama; varsay\u0131lan score (azalan)"),
         sektor: external_exports.string().optional(),
         skor_en_az: external_exports.number().optional(),
@@ -44223,21 +44449,21 @@ function createBorsaServer(opts = {}) {
     "sektor_gorunumu",
     {
       title: "Sekt\xF6r g\xF6r\xFCn\xFCm\xFC",
-      description: "T\xFCm sekt\xF6rlerin teknik sa\u011Fl\u0131\u011F\u0131: ortalama skor, y\xFCkseli\u015F trendindeki hisse oran\u0131, ortalama 1A/3A getiri, ortalama RSI, sekt\xF6r\xFCn en g\xFC\xE7l\xFC ve en zay\u0131f hissesi. Sekt\xF6r rotasyonu ve 'hangi sekt\xF6r \xF6ne \xE7\u0131k\u0131yor' sorular\u0131 i\xE7in.",
-      inputSchema: {},
+      description: "T\xFCm sekt\xF6rlerin teknik sa\u011Fl\u0131\u011F\u0131: ortalama skor, y\xFCkseli\u015F trendindeki hisse oran\u0131, ortalama 1A/3A getiri, ortalama RSI, sekt\xF6r\xFCn en g\xFC\xE7l\xFC ve en zay\u0131f hissesi. Sekt\xF6r rotasyonu ve 'hangi sekt\xF6r \xF6ne \xE7\u0131k\u0131yor' sorular\u0131 i\xE7in. Varsay\u0131lan BIST; ABD i\xE7in evren abd.",
+      inputSchema: { evren: external_exports.enum(["all", "abd"]).optional().describe("Varsay\u0131lan all (BIST)") },
       annotations: RO
     },
-    run(async () => {
-      const { rows } = await scan("all");
+    run(async (a) => {
+      const { rows } = await scan(a.evren ?? "all");
       const by = {};
       for (const r of rows) (by[r.sector] ??= []).push(r);
       const avg = (xs) => {
         const v = xs.filter((x) => x != null);
-        return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+        return v.length ? v.reduce((a2, b) => a2 + b, 0) / v.length : null;
       };
       const p = (x) => x == null ? null : `${(x * 100).toFixed(1)}%`;
       return Object.entries(by).map(([sector, rs]) => {
-        const sorted = [...rs].sort((a, b) => b.score - a.score);
+        const sorted = [...rs].sort((a2, b) => b.score - a2.score);
         return {
           sektor: sector,
           hisse_sayisi: rs.length,
@@ -44249,7 +44475,7 @@ function createBorsaServer(opts = {}) {
           en_guclu: `${sorted[0].symbol} (${sorted[0].score})`,
           en_zayif: `${sorted.at(-1).symbol} (${sorted.at(-1).score})`
         };
-      }).sort((a, b) => b.ort_skor - a.ort_skor);
+      }).sort((a2, b) => b.ort_skor - a2.ort_skor);
     })
   );
   const STRAT_IDS = STRATEGIES.map((s) => s.id);
@@ -44257,7 +44483,7 @@ function createBorsaServer(opts = {}) {
     "strateji_testi",
     {
       title: "Strateji testi",
-      description: `Bir hissede strateji backtest'i (yaln\u0131z uzun pozisyon, sinyal kapan\u0131\u015Fta, i\u015Flem ertesi a\xE7\u0131l\u0131\u015Fta, %0,2 komisyon, Sharpe TL risksiz faiz d\xFC\u015F\xFClerek). Stratejiler: ${STRATEGIES.map((s) => `${s.id} = ${s.name} [${s.params.map((p) => `${p.key}=${p.default}`).join(", ")}]`).join("; ")}.`,
+      description: `Bir hissede strateji backtest'i (yaln\u0131z uzun pozisyon, sinyal kapan\u0131\u015Fta, i\u015Flem ertesi a\xE7\u0131l\u0131\u015Fta, %0,2 komisyon, Sharpe piyasan\u0131n risksiz faizi d\xFC\u015F\xFClerek: BIST TL, ABD USD). Stratejiler: ${STRATEGIES.map((s) => `${s.id} = ${s.name} [${s.params.map((p) => `${p.key}=${p.default}`).join(", ")}]`).join("; ")}.`,
       inputSchema: {
         sembol: sym,
         strateji: external_exports.enum(STRAT_IDS),
@@ -44281,16 +44507,19 @@ function createBorsaServer(opts = {}) {
       annotations: RO
     },
     run(async (a) => {
-      const h = await getHistory(yahoo(a.sembol.toUpperCase()), a.donem ?? "5y", "1d");
+      const sy = await resolveSymbol(a.sembol);
+      const rf = profileOf(sy).riskFree;
+      const h = await getHistory(sy, a.donem ?? "5y", "1d");
       const p = (x) => `${(x * 100).toFixed(1)}%`;
       const rows = STRATEGIES.map((s) => {
-        const r = runBacktest(h.candles, { strategy: s.id, params: {} });
+        const r = runBacktest(h.candles, { strategy: s.id, params: {}, riskFree: rf });
         const m = r.metrics;
         return { strateji: s.id, ad: s.name, toplam_getiri: m.totalReturn, cagr: p(m.cagr), maks_dusus: p(m.maxDrawdown), sharpe: +m.sharpe.toFixed(2), islem: m.trades, kazanma: p(m.winRate), su_an_pozisyonda: r.inPosition };
       }).sort((x, y) => y.toplam_getiri - x.toplam_getiri);
       const bh = rows.length ? runBacktest(h.candles, { strategy: "sma_cross", params: {} }).metrics.buyHoldReturn : 0;
       return {
         sembol: h.symbol,
+        para_birimi: h.currency,
         donem: `${dayKey(h.candles[0].time)} \u2192 ${dayKey(h.candles.at(-1).time)}`,
         al_tut: p(bh),
         sonuclar: rows.map((r) => ({ ...r, toplam_getiri: p(r.toplam_getiri), al_tutu_gecti: r.toplam_getiri > bh })),
@@ -44312,19 +44541,19 @@ function createBorsaServer(opts = {}) {
     "haberler",
     {
       title: "Haberler",
-      description: "T\xFCrk\xE7e haber ba\u015Fl\u0131klar\u0131 (son 60 g\xFCn, en yeni \xF6nce; KAP haberleri dahil). Hisse kodu (THYAO) ya da konu ('TCMB faiz karar\u0131', 'borsa istanbul') ver. Ayr\u0131nt\u0131 gerekiyorsa ba\u015Fl\u0131\u011F\u0131n ba\u011Flant\u0131s\u0131n\u0131 WebFetch ile ya da WebSearch ile derinle\u015Ftir.",
-      inputSchema: { sorgu: external_exports.string().min(1).max(100), limit: external_exports.number().int().min(1).max(20).optional() },
+      description: "Haber ba\u015Fl\u0131klar\u0131 (son 60 g\xFCn, en yeni \xF6nce). BIST i\xE7in T\xFCrk\xE7e kaynaklar (KAP haberleri dahil), ABD hisseleri i\xE7in \u0130ngilizce kaynaklar. Hisse kodu (THYAO, AAPL) ya da konu ('TCMB faiz karar\u0131', 'Fed rate decision') ver; dil verilmezse kodun piyasas\u0131na g\xF6re se\xE7ilir. Ayr\u0131nt\u0131 gerekiyorsa ba\u015Fl\u0131\u011F\u0131n ba\u011Flant\u0131s\u0131n\u0131 WebFetch ile ya da WebSearch ile derinle\u015Ftir.",
+      inputSchema: { sorgu: external_exports.string().min(1).max(100), limit: external_exports.number().int().min(1).max(20).optional(), dil: external_exports.enum(["tr", "en"]).optional() },
       annotations: RO
     },
-    run(async (a) => await executeTool("get_news", { query: a.sorgu, limit: a.limit }, {}))
+    run(async (a) => await executeTool("get_news", { query: a.sorgu, limit: a.limit, language: a.dil }, {}))
   );
   server.registerTool(
     "portfoy_analizi",
     {
       title: "Portf\xF6y analizi",
-      description: "Kullan\u0131c\u0131n\u0131n kay\u0131tl\u0131 portf\xF6y\xFCn\xFC (ya da verilen pozisyonlar\u0131) analiz eder: de\u011Fer, K/Z, a\u011F\u0131rl\u0131klar, sekt\xF6r da\u011F\u0131l\u0131m\u0131, her pozisyonun teknik skoru/betas\u0131/volatilitesi, portf\xF6y volatilitesi, beta, maks. d\xFC\u015F\xFC\u015F, ortalama korelasyon.",
+      description: "Kullan\u0131c\u0131n\u0131n kay\u0131tl\u0131 portf\xF6y\xFCn\xFC (ya da verilen pozisyonlar\u0131) analiz eder; BIST ve ABD hisseleri birlikte olabilir (USD pozisyonlar g\xFCncel kurla TL'ye \xE7evrilir): de\u011Fer, K/Z, a\u011F\u0131rl\u0131klar, sekt\xF6r da\u011F\u0131l\u0131m\u0131, her pozisyonun teknik skoru/betas\u0131/volatilitesi, portf\xF6y volatilitesi, beta, maks. d\xFC\u015F\xFC\u015F, ortalama korelasyon.",
       inputSchema: {
-        pozisyonlar: external_exports.array(external_exports.object({ sembol: external_exports.string(), adet: external_exports.number().positive(), maliyet: external_exports.number().positive().optional() })).optional().describe("Verilmezse kay\u0131tl\u0131 portf\xF6y kullan\u0131l\u0131r")
+        pozisyonlar: external_exports.array(external_exports.object({ sembol: external_exports.string(), adet: external_exports.number().positive(), maliyet: external_exports.number().positive().optional().describe("Birim maliyet, hissenin kendi para biriminde (ABD hissesi i\xE7in USD)") })).optional().describe("Verilmezse kay\u0131tl\u0131 portf\xF6y kullan\u0131l\u0131r")
       },
       annotations: RO
     },
@@ -44341,7 +44570,7 @@ function createBorsaServer(opts = {}) {
       "portfoy_guncelle",
       {
         title: "Portf\xF6y\xFC g\xFCncelle",
-        description: "Kal\u0131c\u0131 portf\xF6y\xFC de\u011Fi\u015Ftirir (oturumlar aras\u0131 saklan\u0131r). islem: 'ekle' (ayn\u0131 hisse varsa a\u011F\u0131rl\u0131kl\u0131 ortalama maliyetle birle\u015Ftirir), 'cikar' (adet verilirse k\u0131smi sat\u0131\u015F, verilmezse tamam\u0131), 'ayarla' (adet/maliyeti do\u011Frudan yaz), 'listele', 'temizle'. Maliyet verilmezse g\xFCncel fiyat kullan\u0131l\u0131r. Kullan\u0131c\u0131n\u0131n a\xE7\u0131k\xE7a istedi\u011Fi de\u011Fi\u015Fiklikleri yap.",
+        description: "Kal\u0131c\u0131 portf\xF6y\xFC de\u011Fi\u015Ftirir (oturumlar aras\u0131 saklan\u0131r). islem: 'ekle' (ayn\u0131 hisse varsa a\u011F\u0131rl\u0131kl\u0131 ortalama maliyetle birle\u015Ftirir), 'cikar' (adet verilirse k\u0131smi sat\u0131\u015F, verilmezse tamam\u0131), 'ayarla' (adet/maliyeti do\u011Frudan yaz), 'listele', 'temizle'. Maliyet hissenin kendi para birimindedir (ABD i\xE7in USD); verilmezse g\xFCncel fiyat kullan\u0131l\u0131r. Kullan\u0131c\u0131n\u0131n a\xE7\u0131k\xE7a istedi\u011Fi de\u011Fi\u015Fiklikleri yap.",
         inputSchema: {
           islem: external_exports.enum(["ekle", "cikar", "ayarla", "listele", "temizle"]),
           sembol: external_exports.string().optional(),
@@ -44355,7 +44584,7 @@ function createBorsaServer(opts = {}) {
         if (a.islem === "listele") return { portfoy: load().portfolio, dosya: DATA_DIR };
         if (a.islem === "temizle") return { portfoy: update((d2) => void (d2.portfolio = [])).portfolio };
         if (!a.sembol) throw new Error("sembol gerekli");
-        const code = plain(yahoo(a.sembol.toUpperCase()));
+        const code = codeOf(await resolveSymbol(a.sembol));
         let cost = a.maliyet;
         if (cost == null && (a.islem === "ekle" || a.islem === "ayarla")) {
           const q = await getQuotes([yahoo(code)]);
@@ -44399,17 +44628,23 @@ function createBorsaServer(opts = {}) {
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
       },
       run(async (a) => {
-        const codes = (a.semboller ?? []).map((s) => plain(yahoo(s.toUpperCase())));
+        const codes = await Promise.all((a.semboller ?? []).map(async (s) => codeOf(await resolveSymbol(s))));
         if (a.islem === "ekle") update((d) => void (d.watchlist = [.../* @__PURE__ */ new Set([...d.watchlist, ...codes])]));
         if (a.islem === "cikar") update((d) => void (d.watchlist = d.watchlist.filter((c) => !codes.includes(c))));
         const list = load().watchlist;
         if (!list.length) return { liste: [], mesaj: "\u0130zleme listesi bo\u015F." };
-        const [quotes, scanRes] = await Promise.all([getQuotes(list.map((c) => yahoo(c))), scan("all").catch(() => null)]);
+        const hasUs = list.some((c) => profileOf(yahoo(c)).market === "US");
+        const [quotes, bist, us] = await Promise.all([
+          getQuotes(list.map((c) => yahoo(c))),
+          scan("all").catch(() => null),
+          hasUs ? scan("abd").catch(() => null) : Promise.resolve(null)
+        ]);
+        const scanRows = [...bist?.rows ?? [], ...us?.rows ?? []];
         return {
           liste: list.map((c) => {
-            const q = quotes.find((x) => plain(x.symbol) === c);
-            const r = scanRes?.rows.find((x) => x.symbol === c);
-            return { sembol: c, fiyat: q?.price ?? null, degisim_yuzde: q ? +q.changePercent.toFixed(2) : null, skor: r?.score ?? null, derece: r?.rating ?? null, sinyaller: r?.topSignals.map((s) => s.label) ?? [] };
+            const q = quotes.find((x) => codeOf(x.symbol) === c);
+            const r = scanRows.find((x) => x.symbol === c);
+            return { sembol: c, para_birimi: q?.currency ?? null, fiyat: q?.price ?? null, degisim_yuzde: q ? +q.changePercent.toFixed(2) : null, skor: r?.score ?? null, derece: r?.rating ?? null, sinyaller: r?.topSignals.map((s) => s.label) ?? [] };
           })
         };
       })

@@ -5,7 +5,7 @@
 # Borsa Zekâ
 
 **Claude Code'u Borsa İstanbul analistine dönüştürür.**
-Canlı BIST verisi, 15 MCP aracı ve çok ajanlı bir yatırım komitesi, doğrudan terminalinde.
+Canlı BIST verisi (ve ABD hisseleri), 15 MCP aracı ve çok ajanlı bir yatırım komitesi, doğrudan terminalinde.
 
 [![CI](https://github.com/Havali55/borsa-zeka/actions/workflows/ci.yml/badge.svg)](https://github.com/Havali55/borsa-zeka/actions/workflows/ci.yml)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-22c3a0.svg)](LICENSE)
@@ -46,6 +46,7 @@ Genel bir yapay zekâya BIST hissesi sorduğunda ya eski ya da uydurma rakamlar 
 - **Gerçek bir analiz motoru.** 16 gösterge (Wilder RSI, MACD, ADX/DMI, Bollinger, Stokastik, MFI, CCI, Williams %R, ATR, Supertrend, OBV…), −100…+100 bileşik skor, destek/direnç kümeleri, beta, VaR, Sharpe ve Sortino. Göstergeler referans değerlerle test edilir.
 - **Dürüst backtest.** Sinyal kapanışta oluşur, işlem ertesi gün açılışta yapılır (ileriye bakma yok). Komisyon, stop/hedef ve al-tut kıyası dahildir.
 - **Çok ajanlı muhakeme.** Risk yöneticisi alt ajanı bilerek ayı tezini savunur; başkan bunu tartmak zorundadır.
+- **ABD hisseleri de var.** `AAPL`, `NVDA`, `BRK-B` her komutta çalışır ve her hisse kendi piyasasının ölçütleriyle analiz edilir: S&P 500'e göre beta, USD risksiz faizi, New York seans saatleri, İngilizce haberler, ~60 hisselik ABD tarayıcısı (`/borsa:tara ABD yarı iletken`) ve karma portföyde TL'ye çevrilen USD pozisyonlar.
 - **Seni tanır.** Portföyün, izleme listen ve yatırımcı profilin oturumlar arasında saklanır; her oturum piyasa bağlamıyla başlar.
 - **API anahtarı gerekmez.** Beyin Claude Code'dur; eklenti kendi kendine yeten bir pakettir (`npm install` yok).
 
@@ -99,6 +100,7 @@ Sunucu [Glama](https://glama.ai/mcp/servers/Havali55/borsa-zeka)'da listeleniyor
 | `/borsa:portfoy 100 THYAO 290'dan aldım` | İşlemleri doğal dille kaydet; risk, yoğunlaşma, zayıf halkalar, öneriler. |
 | `/borsa:strateji TUPRS` | Strateji laboratuvarı: 7 strateji, parametre denemesi, 2Y–5Y sağlamlık ve aşırı uyum kontrolü. |
 | `/borsa:karsilastir AKBNK GARAN YKBNK` | Yan yana kıyas: skor, değerleme, getiri/risk, korelasyon. |
+| `/borsa:komite NVDA` | ABD hisselerinde de çalışır. İki borsada da olan bir kod varsayılan olarak BIST'tir; ABD için sonuna `.US` ekle. |
 
 Komut şart değil. "ASELS alınır mı?", "Bugün hangi sektörler güçlü?" gibi düz sorular da çalışır; Claude araçları kendisi seçer.
 
@@ -156,6 +158,7 @@ npm install && npm run dev     # http://localhost:3000
 - [ ] Temettü verisi ve temettü taraması ([#2](https://github.com/Havali55/borsa-zeka/issues/2))
 - [ ] Fiyat ve sinyal alarmları ([#5](https://github.com/Havali55/borsa-zeka/issues/5))
 - [ ] VİOP vadelileri ([#4](https://github.com/Havali55/borsa-zeka/issues/4))
+- [x] ABD hisseleri (v1.1): S&P 500 betası, USD risksiz faizi, ABD tarayıcısı, İngilizce haberler, çok para birimli portföy
 - [x] claude.ai için uzak (barındırılan) MCP sunucusu: `https://borsa-zeka.vercel.app/api/mcp`
 
 ## Katkı

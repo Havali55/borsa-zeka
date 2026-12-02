@@ -1,6 +1,7 @@
 import "server-only";
 import { analyze } from "./analysis";
-import { BIST30, STOCKS, yahoo } from "./universe";
+import { profileOf } from "./market";
+import { BIST30, STOCKS, US_STOCKS, yahoo } from "./universe";
 import { getHistory, mapLimit } from "./yahoo";
 import type { Analysis, ScanRow } from "./types";
 
@@ -10,7 +11,10 @@ const inflight = new Map<string, Promise<ScanResult>>();
 
 export type ScanResult = { at: number; rows: ScanRow[]; analyses: Record<string, Analysis> };
 
-export async function scan(universe: "bist30" | "all" = "all"): Promise<ScanResult> {
+/** bist30 / all: BIST evreni (BIST 100 ölçütü, TL faizi); abd: ABD büyük şirketleri (S&P 500 ölçütü, USD faizi) */
+export type Universe = "bist30" | "all" | "abd";
+
+export async function scan(universe: Universe = "all"): Promise<ScanResult> {
   const key = universe;
   const hit = store.get(key);
   if (hit && Date.now() - hit.at < 5 * 60_000) return hit;
@@ -21,15 +25,16 @@ export async function scan(universe: "bist30" | "all" = "all"): Promise<ScanResu
   return p;
 }
 
-async function runScan(universe: "bist30" | "all"): Promise<ScanResult> {
+async function runScan(universe: Universe): Promise<ScanResult> {
   const key = universe;
-  const list = universe === "bist30" ? BIST30 : STOCKS;
-  const bench = await getHistory("XU100.IS", "2y", "1d").catch(() => null);
+  const list = universe === "bist30" ? BIST30 : universe === "abd" ? US_STOCKS : STOCKS;
+  const prof = profileOf(yahoo(list[0].code));
+  const bench = await getHistory(prof.benchmark, "2y", "1d").catch(() => null);
   const analyses: Record<string, Analysis> = {};
   const rows = await mapLimit(list, 10, async (s) => {
     const h = await getHistory(yahoo(s.code), "2y", "1d");
     if (h.candles.length < 60) return null;
-    const a = analyze(s.code, h.candles, bench?.candles);
+    const a = analyze(s.code, h.candles, bench?.candles, { riskFree: prof.riskFree, session: prof.session });
     analyses[s.code] = a;
     const row: ScanRow = {
       symbol: s.code,

@@ -1,10 +1,10 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 import { useApi } from "@/lib/use-api";
 import { code } from "@/lib/format";
-import { MACRO, STOCKS, yahoo } from "@/lib/universe";
+import { findStock, MACRO, yahoo } from "@/lib/universe";
 import { ErrorNote, PanelTitle, Segmented, Skeleton } from "@/components/ui";
 import { SERIES_COLORS } from "@/components/backtest/chart-kit";
 import { SymbolCombo } from "@/components/backtest/symbol-combo";
@@ -33,13 +33,15 @@ const PRESETS: { label: string; symbols: string[] }[] = [
 
 interface CompareResponse {
   symbols: string[];
+  /** kullanıcının yazdığı kod → API'nin çözdüğü Yahoo sembolü */
+  resolved?: Record<string, string>;
   series: { symbol: string; points: { time: number; value: number }[] }[];
   correlation: number[][];
   stats: { symbol: string; totalReturn: number; volatility: number; maxDrawdown: number; returnPerRisk: number }[];
 }
 
 const norm = (s: string) => s.trim().toUpperCase();
-const nameOf = (sym: string) => STOCKS.find((s) => s.code === code(sym))?.name ?? MACRO.find((m) => m.symbol === sym)?.name;
+const nameOf = (sym: string) => findStock(sym)?.name ?? MACRO.find((m) => m.symbol === sym)?.name;
 const labelOf = (sym: string) => MACRO.find((m) => m.symbol === sym)?.short ?? code(sym);
 
 export function CompareView() {
@@ -78,13 +80,15 @@ export function CompareView() {
 
   const url = symbols.length ? `/api/compare?symbols=${symbols.map(encodeURIComponent).join(",")}&range=${range}` : null;
   const { data, error, loading, reload } = useApi<CompareResponse>(url, { staleMs: 120_000 });
+  // Sunucu evren dışı kodları ağdan çözer (ör. SOFI → ABD); istemci tarafı yahoo() yalnızca yedek
+  const resolve = useCallback((s: string) => data?.resolved?.[s] ?? yahoo(s), [data]);
 
   // Rengi kullanıcının sırasına göre sabitle (bir sembol veri vermese de renkler kaymasın)
   const colorOf = useMemo(() => {
     const m = new Map<string, string>();
-    symbols.forEach((s, i) => m.set(yahoo(s), SERIES_COLORS[i % SERIES_COLORS.length]));
+    symbols.forEach((s, i) => m.set(resolve(s), SERIES_COLORS[i % SERIES_COLORS.length]));
     return (sym: string) => m.get(sym) ?? SERIES_COLORS[7];
-  }, [symbols]);
+  }, [symbols, resolve]);
 
   const series = useMemo<ChartSeries[]>(
     () => (data?.series ?? []).map((s) => ({ symbol: s.symbol, label: labelOf(s.symbol), name: nameOf(s.symbol), color: colorOf(s.symbol), points: s.points })),
@@ -94,7 +98,7 @@ export function CompareView() {
     () => (data?.stats ?? []).map((s) => ({ ...s, label: labelOf(s.symbol), name: nameOf(s.symbol), color: colorOf(s.symbol) })),
     [data, colorOf],
   );
-  const missing = data ? symbols.filter((s) => !data.symbols.includes(yahoo(s))) : [];
+  const missing = data ? symbols.filter((s) => !data.symbols.includes(resolve(s))) : [];
   const stale = data && url && loading;
 
   return (
@@ -108,12 +112,12 @@ export function CompareView() {
         <div className="flex flex-wrap items-center gap-2">
           {symbols.map((s) => (
             <span key={s} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-panel-2 pr-1 pl-3 text-sm ring-1 ring-line">
-              <span className="size-2 rounded-full" style={{ background: colorOf(yahoo(s)) }} aria-hidden />
-              <span className="font-medium">{labelOf(yahoo(s))}</span>
+              <span className="size-2 rounded-full" style={{ background: colorOf(resolve(s)) }} aria-hidden />
+              <span className="font-medium">{labelOf(resolve(s))}</span>
               <button
                 onClick={() => remove(s)}
                 className="grid size-6 place-items-center rounded-full text-muted hover:bg-line hover:text-text"
-                aria-label={`${labelOf(yahoo(s))} sembolünü çıkar`}
+                aria-label={`${labelOf(resolve(s))} sembolünü çıkar`}
               >
                 <X className="size-3.5" />
               </button>

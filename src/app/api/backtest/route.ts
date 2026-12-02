@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { runBacktest, STRATEGIES, type StrategyId } from "@/lib/backtest";
-import { yahoo } from "@/lib/universe";
+import { resolveSymbol } from "@/lib/agent-tools";
+import { profileOf } from "@/lib/market";
 import { getHistory } from "@/lib/yahoo";
 import { fail, ok } from "../_util";
 
@@ -19,15 +20,17 @@ export const maxDuration = 60;
 export async function POST(req: Request) {
   try {
     const b = Body.parse(await req.json());
-    const h = await getHistory(yahoo(b.symbol.toUpperCase()), b.range, "1d");
+    const sym = await resolveSymbol(b.symbol);
+    const h = await getHistory(sym, b.range, "1d");
     const r = runBacktest(h.candles, {
       strategy: b.strategy,
       params: b.params,
       commission: b.commission,
       stopLoss: b.stopLoss,
       takeProfit: b.takeProfit,
+      riskFree: profileOf(sym).riskFree,
     });
-    return ok({ symbol: h.symbol, ...r });
+    return ok({ symbol: h.symbol, currency: h.currency, ...r });
   } catch (e) {
     return fail(e, 400);
   }

@@ -1,28 +1,29 @@
 // Borsa Zekâ MCP sunucusu fabrikası — yerel (stdio, Claude Code/Desktop) ve uzak (HTTP, claude.ai) için ortak.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { executeTool } from "./agent-tools";
+import { executeTool, resolveSymbol } from "./agent-tools";
 import { analyze, dayKey } from "./analysis";
 import { runBacktest, STRATEGIES, type StrategyId } from "./backtest";
-import { scan } from "./scanner";
-import { findStock, plain, SECTORS, STOCKS, yahoo } from "./universe";
+import { profileOf } from "./market";
+import { scan, type Universe } from "./scanner";
+import { codeOf, findStock, SECTORS, STOCKS, US_SECTORS, US_STOCKS, yahoo } from "./universe";
 import { getHistory, getQuotes, type Range } from "./yahoo";
 import { areaChart, scoreBar, sparkline } from "./terminal-chart";
 import { DATA_DIR, load, update } from "./user-store";
 
 const WEB = (process.env.BORSA_WEB_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
 export function createBorsaServer(opts: { remote?: boolean } = {}): McpServer {
 const server = new McpServer(
   { name: "borsa", title: "Borsa Zekâ", version: VERSION },
   {
     instructions: [
-      "Borsa Zekâ: Borsa İstanbul (BIST) için canlı (≈15 dk gecikmeli) veri, 16 teknik gösterge, bileşik teknik skor (-100..+100), piyasa tarayıcı, strateji backtest'i, karşılaştırma, Türkçe haberler ve kullanıcının kalıcı portföyü/izleme listesi/profili.",
+      "Borsa Zekâ: Borsa İstanbul (BIST) ve ABD hisseleri için canlı (≈15 dk gecikmeli) veri, 16 teknik gösterge, bileşik teknik skor (-100..+100), piyasa tarayıcı (BIST ve ABD), strateji backtest'i, karşılaştırma, haberler (Türkçe; ABD hisselerinde İngilizce) ve kullanıcının kalıcı portföyü/izleme listesi/profili.",
       "Kurallar: Hiçbir fiyatı, göstergeyi ya da haberi uydurma; her sayısal iddiayı bu araçlardan al. Bağımsız çağrıları paralel yap. Kullanıcıya Türkçe cevap ver.",
-      "Hisse kodları BIST formatında (THYAO, ASELS). Endeks/döviz/emtia için Yahoo sembolleri: XU100.IS, XU030.IS, XBANK.IS, USDTRY=X, EURTRY=X, GC=F (ons altın), BZ=F (Brent), BTC-USD, ^GSPC.",
+      "Hisse kodları: BIST (THYAO, ASELS) ya da ABD (AAPL, NVDA, BRK-B). Aynı kod iki borsada da varsa BIST önceliklidir; ABD için KOD.US yaz. Endeks/döviz/emtia için Yahoo sembolleri: XU100.IS, XU030.IS, XBANK.IS, ^GSPC (S&P 500), ^IXIC (Nasdaq), USDTRY=X, EURTRY=X, GC=F (ons altın), BZ=F (Brent), BTC-USD.",
       "Görsel: terminal_grafik aracının çıktısını kod bloğu içinde olduğu gibi göster. Ayrıntılı etkileşimli grafik için hisse_analizi çıktısındaki web_grafik bağlantısını ver (web uygulaması çalışıyorsa açılır).",
-      "Skor: ≥50 Güçlü Al, 15..50 Al, -15..15 Nötr, -50..-15 Sat, ≤-50 Güçlü Sat. Skor bir karar değil, özettir; trend/momentum/hacim/risk çelişkilerini açıkça söyle. TL getirileri enflasyon içerir; gerektiğinde USDTRY=X ve XU100.IS ile göreli değerlendir.",
+      "Skor: ≥50 Güçlü Al, 15..50 Al, -15..15 Nötr, -50..-15 Sat, ≤-50 Güçlü Sat. Skor bir karar değil, özettir; trend/momentum/hacim/risk çelişkilerini açıkça söyle. Her hisse kendi piyasasının ölçütüyle analiz edilir (BIST: BIST 100 betası ve TL faizi; ABD: S&P 500 betası ve USD faizi). TL getirileri enflasyon içerir; gerektiğinde USDTRY=X ve XU100.IS ile göreli değerlendir. ABD hisselerinde fiyatlar USD'dir; TL'li yatırımcı için kur etkisini ayrıca belirt.",
       "Yatırım tavsiyesi verme; senaryolar, seviyeler ve risk yönetimiyle olasılık dilinde konuş.",
     ].join("\n"),
   },
@@ -44,7 +45,7 @@ const run = <A,>(fn: (a: A) => Promise<Json | string>) => async (a: A) => {
   }
 };
 const RO = { readOnlyHint: true, openWorldHint: true } as const;
-const sym = z.string().min(1).max(20).describe("BIST kodu (THYAO) ya da Yahoo sembolü (XU100.IS, USDTRY=X, GC=F)");
+const sym = z.string().min(1).max(20).describe("BIST kodu (THYAO), ABD kodu (AAPL; çakışmada AAPL.US) ya da Yahoo sembolü (XU100.IS, ^GSPC, USDTRY=X, GC=F)");
 
 // ---------------- Piyasa ----------------
 server.registerTool(
@@ -67,13 +68,14 @@ server.registerTool(
     annotations: RO,
   },
   run(async ({ semboller }: { semboller: string[] }) => {
-    const q = await getQuotes(semboller.map((s) => yahoo(s)));
+    const q = await getQuotes(await Promise.all(semboller.map((s) => resolveSymbol(s))));
     return q.map((x) => ({
-      sembol: plain(x.symbol),
+      sembol: codeOf(x.symbol),
       ad: findStock(x.symbol)?.name ?? x.name,
+      para_birimi: x.currency,
       fiyat: x.price,
       degisim_yuzde: +x.changePercent.toFixed(2),
-      hacim_tl_mn: +((x.price * x.volume) / 1e6).toFixed(1),
+      islem_hacmi_mn: +((x.price * x.volume) / 1e6).toFixed(1),
       gun_ici: [x.dayLow, x.dayHigh],
       hafta52: [x.low52, x.high52],
       piyasa_degeri: x.marketCap || null,
@@ -94,7 +96,8 @@ server.registerTool(
   },
   run(async ({ sembol, temel_veriler }: { sembol: string; temel_veriler?: boolean }) => {
     const r = (await executeTool("analyze_stock", { symbol: sembol, include_fundamentals: temel_veriler ?? true }, {})) as Record<string, unknown>;
-    const h = await getHistory(yahoo(sembol.toUpperCase()), "6mo", "1d").catch(() => null);
+    const s = (r.symbol as string) ?? (await resolveSymbol(sembol));
+    const h = await getHistory(s, "6mo", "1d").catch(() => null);
     const score = r.technical_score as number;
     return {
       ...r,
@@ -102,7 +105,7 @@ server.registerTool(
         skor_terazisi: `${scoreBar(score)} ${score > 0 ? "+" : ""}${score} ${r.rating}`,
         son_6_ay: h ? sparkline(h.candles.map((c) => c.close), 48) : null,
       },
-      web_grafik: `${WEB}/hisse/${encodeURIComponent(plain(yahoo(sembol.toUpperCase())))}`,
+      web_grafik: `${WEB}/hisse/${encodeURIComponent(codeOf(s))}`,
     };
   }),
 );
@@ -122,11 +125,12 @@ server.registerTool(
     annotations: RO,
   },
   run(async (a: { sembol: string; donem?: string; genislik?: number; yukseklik?: number; seviyeler?: boolean }) => {
-    const s = yahoo(a.sembol.toUpperCase());
+    const s = await resolveSymbol(a.sembol);
+    const prof = profileOf(s);
     const range = (a.donem ?? "6mo") as Range;
     const interval = range === "5y" ? "1wk" : "1d";
     const [h, daily] = await Promise.all([getHistory(s, range, interval), getHistory(s, "2y", "1d")]);
-    const an = analyze(plain(s), daily.candles);
+    const an = analyze(s, daily.candles, undefined, { riskFree: prof.riskFree, session: prof.session });
     // En yakın 1 direnç + 2 destek: grafik okunur kalsın
     const near = [
       ...an.levels.filter((l) => l.kind === "direnç").sort((x, y) => x.price - y.price).slice(0, 1),
@@ -134,7 +138,7 @@ server.registerTool(
     ];
     const levels = a.seviyeler === false ? [] : near.map((l) => ({ price: l.price, label: `${l.kind === "destek" ? "Destek" : "Direnç"} ${l.price.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}` }));
     const first = h.candles[0]?.close ?? 0, last = h.candles.at(-1)?.close ?? 0;
-    const title = `${plain(s)} · ${range} · son ${last.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} (dönem ${first ? `${last >= first ? "+" : "−"}%${Math.abs((last / first - 1) * 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 })}` : "?"}) · skor ${an.score > 0 ? "+" : ""}${an.score} ${an.rating}`;
+    const title = `${codeOf(s)} · ${range} · son ${last.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}${h.currency && h.currency !== "TRY" ? ` ${h.currency}` : ""} (dönem ${first ? `${last >= first ? "+" : "−"}%${Math.abs((last / first - 1) * 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 })}` : "?"}) · skor ${an.score > 0 ? "+" : ""}${an.score} ${an.rating}`;
     return areaChart(h.candles, { width: a.genislik ?? 72, height: a.yukseklik ?? 14, levels, title });
   }),
 );
@@ -160,9 +164,9 @@ server.registerTool(
   "piyasa_tarama",
   {
     title: "Piyasa taraması",
-    description: `~${STOCKS.length} BIST hissesini tarar; teknik skor, RSI, ADX, hacim oranı, getiriler, volatilite, 52H zirveye uzaklık ve başlıca sinyallerle döner. Doğal dildeki istekleri (ör. 'aşırı satımdaki bankalar', 'hacimle yükselen enerji') bu filtrelere çevir: aşırı satım → rsi_en_fazla 30; güçlü trend → ADX ≥ 25 (sonuçta filtrele); hacim artışı → sıralama volumeRatio. Sektörler: ${SECTORS.join(", ")}.`,
+    description: `~${STOCKS.length} BIST hissesini (evren all/bist30) ya da ~${US_STOCKS.length} büyük ABD hissesini (evren abd) tarar; teknik skor, RSI, ADX, hacim oranı, getiriler, volatilite, 52H zirveye uzaklık ve başlıca sinyallerle döner. Doğal dildeki istekleri (ör. 'aşırı satımdaki bankalar', 'hacimle yükselen enerji') bu filtrelere çevir: aşırı satım → rsi_en_fazla 30; güçlü trend → ADX ≥ 25 (sonuçta filtrele); hacim artışı → sıralama volumeRatio. BIST sektörleri: ${SECTORS.join(", ")}. ABD sektörleri: ${US_SECTORS.join(", ")}.`,
     inputSchema: {
-      evren: z.enum(["bist30", "all"]).optional(),
+      evren: z.enum(["bist30", "all", "abd"]).optional().describe("Varsayılan all (BIST); abd = ABD büyük şirketleri"),
       sirala: z.enum(SORTS).optional().describe("'-' öneki artan sıralama; varsayılan score (azalan)"),
       sektor: z.string().optional(),
       skor_en_az: z.number().optional(),
@@ -181,12 +185,12 @@ server.registerTool(
   "sektor_gorunumu",
   {
     title: "Sektör görünümü",
-    description: "Tüm sektörlerin teknik sağlığı: ortalama skor, yükseliş trendindeki hisse oranı, ortalama 1A/3A getiri, ortalama RSI, sektörün en güçlü ve en zayıf hissesi. Sektör rotasyonu ve 'hangi sektör öne çıkıyor' soruları için.",
-    inputSchema: {},
+    description: "Tüm sektörlerin teknik sağlığı: ortalama skor, yükseliş trendindeki hisse oranı, ortalama 1A/3A getiri, ortalama RSI, sektörün en güçlü ve en zayıf hissesi. Sektör rotasyonu ve 'hangi sektör öne çıkıyor' soruları için. Varsayılan BIST; ABD için evren abd.",
+    inputSchema: { evren: z.enum(["all", "abd"]).optional().describe("Varsayılan all (BIST)") },
     annotations: RO,
   },
-  run(async () => {
-    const { rows } = await scan("all");
+  run(async (a: { evren?: Universe }) => {
+    const { rows } = await scan(a.evren ?? "all");
     const by: Record<string, typeof rows> = {};
     for (const r of rows) (by[r.sector] ??= []).push(r);
     const avg = (xs: (number | null)[]) => {
@@ -219,7 +223,7 @@ server.registerTool(
   "strateji_testi",
   {
     title: "Strateji testi",
-    description: `Bir hissede strateji backtest'i (yalnız uzun pozisyon, sinyal kapanışta, işlem ertesi açılışta, %0,2 komisyon, Sharpe TL risksiz faiz düşülerek). Stratejiler: ${STRATEGIES.map((s) => `${s.id} = ${s.name} [${s.params.map((p) => `${p.key}=${p.default}`).join(", ")}]`).join("; ")}.`,
+    description: `Bir hissede strateji backtest'i (yalnız uzun pozisyon, sinyal kapanışta, işlem ertesi açılışta, %0,2 komisyon, Sharpe piyasanın risksiz faizi düşülerek: BIST TL, ABD USD). Stratejiler: ${STRATEGIES.map((s) => `${s.id} = ${s.name} [${s.params.map((p) => `${p.key}=${p.default}`).join(", ")}]`).join("; ")}.`,
     inputSchema: {
       sembol: sym,
       strateji: z.enum(STRAT_IDS),
@@ -244,16 +248,19 @@ server.registerTool(
     annotations: RO,
   },
   run(async (a: { sembol: string; donem?: string }) => {
-    const h = await getHistory(yahoo(a.sembol.toUpperCase()), (a.donem ?? "5y") as Range, "1d");
+    const sy = await resolveSymbol(a.sembol);
+    const rf = profileOf(sy).riskFree;
+    const h = await getHistory(sy, (a.donem ?? "5y") as Range, "1d");
     const p = (x: number) => `${(x * 100).toFixed(1)}%`;
     const rows = STRATEGIES.map((s) => {
-      const r = runBacktest(h.candles, { strategy: s.id, params: {} });
+      const r = runBacktest(h.candles, { strategy: s.id, params: {}, riskFree: rf });
       const m = r.metrics;
       return { strateji: s.id, ad: s.name, toplam_getiri: m.totalReturn, cagr: p(m.cagr), maks_dusus: p(m.maxDrawdown), sharpe: +m.sharpe.toFixed(2), islem: m.trades, kazanma: p(m.winRate), su_an_pozisyonda: r.inPosition };
     }).sort((x, y) => y.toplam_getiri - x.toplam_getiri);
     const bh = rows.length ? runBacktest(h.candles, { strategy: "sma_cross", params: {} }).metrics.buyHoldReturn : 0;
     return {
       sembol: h.symbol,
+      para_birimi: h.currency,
       donem: `${dayKey(h.candles[0].time)} → ${dayKey(h.candles.at(-1)!.time)}`,
       al_tut: p(bh),
       sonuclar: rows.map((r) => ({ ...r, toplam_getiri: p(r.toplam_getiri), al_tutu_gecti: r.toplam_getiri > bh })),
@@ -278,11 +285,11 @@ server.registerTool(
   "haberler",
   {
     title: "Haberler",
-    description: "Türkçe haber başlıkları (son 60 gün, en yeni önce; KAP haberleri dahil). Hisse kodu (THYAO) ya da konu ('TCMB faiz kararı', 'borsa istanbul') ver. Ayrıntı gerekiyorsa başlığın bağlantısını WebFetch ile ya da WebSearch ile derinleştir.",
-    inputSchema: { sorgu: z.string().min(1).max(100), limit: z.number().int().min(1).max(20).optional() },
+    description: "Haber başlıkları (son 60 gün, en yeni önce). BIST için Türkçe kaynaklar (KAP haberleri dahil), ABD hisseleri için İngilizce kaynaklar. Hisse kodu (THYAO, AAPL) ya da konu ('TCMB faiz kararı', 'Fed rate decision') ver; dil verilmezse kodun piyasasına göre seçilir. Ayrıntı gerekiyorsa başlığın bağlantısını WebFetch ile ya da WebSearch ile derinleştir.",
+    inputSchema: { sorgu: z.string().min(1).max(100), limit: z.number().int().min(1).max(20).optional(), dil: z.enum(["tr", "en"]).optional() },
     annotations: RO,
   },
-  run(async (a: { sorgu: string; limit?: number }) => (await executeTool("get_news", { query: a.sorgu, limit: a.limit }, {})) as Json),
+  run(async (a: { sorgu: string; limit?: number; dil?: "tr" | "en" }) => (await executeTool("get_news", { query: a.sorgu, limit: a.limit, language: a.dil }, {})) as Json),
 );
 
 // ---------------- Kullanıcı verisi: portföy, izleme listesi, profil ----------------
@@ -290,9 +297,9 @@ server.registerTool(
   "portfoy_analizi",
   {
     title: "Portföy analizi",
-    description: "Kullanıcının kayıtlı portföyünü (ya da verilen pozisyonları) analiz eder: değer, K/Z, ağırlıklar, sektör dağılımı, her pozisyonun teknik skoru/betası/volatilitesi, portföy volatilitesi, beta, maks. düşüş, ortalama korelasyon.",
+    description: "Kullanıcının kayıtlı portföyünü (ya da verilen pozisyonları) analiz eder; BIST ve ABD hisseleri birlikte olabilir (USD pozisyonlar güncel kurla TL'ye çevrilir): değer, K/Z, ağırlıklar, sektör dağılımı, her pozisyonun teknik skoru/betası/volatilitesi, portföy volatilitesi, beta, maks. düşüş, ortalama korelasyon.",
     inputSchema: {
-      pozisyonlar: z.array(z.object({ sembol: z.string(), adet: z.number().positive(), maliyet: z.number().positive().optional() })).optional().describe("Verilmezse kayıtlı portföy kullanılır"),
+      pozisyonlar: z.array(z.object({ sembol: z.string(), adet: z.number().positive(), maliyet: z.number().positive().optional().describe("Birim maliyet, hissenin kendi para biriminde (ABD hissesi için USD)") })).optional().describe("Verilmezse kayıtlı portföy kullanılır"),
     },
     annotations: RO,
   },
@@ -314,7 +321,7 @@ server.registerTool(
   "portfoy_guncelle",
   {
     title: "Portföyü güncelle",
-    description: "Kalıcı portföyü değiştirir (oturumlar arası saklanır). islem: 'ekle' (aynı hisse varsa ağırlıklı ortalama maliyetle birleştirir), 'cikar' (adet verilirse kısmi satış, verilmezse tamamı), 'ayarla' (adet/maliyeti doğrudan yaz), 'listele', 'temizle'. Maliyet verilmezse güncel fiyat kullanılır. Kullanıcının açıkça istediği değişiklikleri yap.",
+    description: "Kalıcı portföyü değiştirir (oturumlar arası saklanır). islem: 'ekle' (aynı hisse varsa ağırlıklı ortalama maliyetle birleştirir), 'cikar' (adet verilirse kısmi satış, verilmezse tamamı), 'ayarla' (adet/maliyeti doğrudan yaz), 'listele', 'temizle'. Maliyet hissenin kendi para birimindedir (ABD için USD); verilmezse güncel fiyat kullanılır. Kullanıcının açıkça istediği değişiklikleri yap.",
     inputSchema: {
       islem: z.enum(["ekle", "cikar", "ayarla", "listele", "temizle"]),
       sembol: z.string().optional(),
@@ -328,7 +335,7 @@ server.registerTool(
     if (a.islem === "listele") return { portfoy: load().portfolio, dosya: DATA_DIR };
     if (a.islem === "temizle") return { portfoy: update((d) => void (d.portfolio = [])).portfolio };
     if (!a.sembol) throw new Error("sembol gerekli");
-    const code = plain(yahoo(a.sembol.toUpperCase()));
+    const code = codeOf(await resolveSymbol(a.sembol));
     let cost = a.maliyet;
     if (cost == null && (a.islem === "ekle" || a.islem === "ayarla")) {
       const q = await getQuotes([yahoo(code)]);
@@ -373,17 +380,23 @@ server.registerTool(
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   },
   run(async (a: { islem: string; semboller?: string[] }) => {
-    const codes = (a.semboller ?? []).map((s) => plain(yahoo(s.toUpperCase())));
+    const codes = await Promise.all((a.semboller ?? []).map(async (s) => codeOf(await resolveSymbol(s))));
     if (a.islem === "ekle") update((d) => void (d.watchlist = [...new Set([...d.watchlist, ...codes])]));
     if (a.islem === "cikar") update((d) => void (d.watchlist = d.watchlist.filter((c) => !codes.includes(c))));
     const list = load().watchlist;
     if (!list.length) return { liste: [], mesaj: "İzleme listesi boş." };
-    const [quotes, scanRes] = await Promise.all([getQuotes(list.map((c) => yahoo(c))), scan("all").catch(() => null)]);
+    const hasUs = list.some((c) => profileOf(yahoo(c)).market === "US");
+    const [quotes, bist, us] = await Promise.all([
+      getQuotes(list.map((c) => yahoo(c))),
+      scan("all").catch(() => null),
+      hasUs ? scan("abd").catch(() => null) : Promise.resolve(null),
+    ]);
+    const scanRows = [...(bist?.rows ?? []), ...(us?.rows ?? [])];
     return {
       liste: list.map((c) => {
-        const q = quotes.find((x) => plain(x.symbol) === c);
-        const r = scanRes?.rows.find((x) => x.symbol === c);
-        return { sembol: c, fiyat: q?.price ?? null, degisim_yuzde: q ? +q.changePercent.toFixed(2) : null, skor: r?.score ?? null, derece: r?.rating ?? null, sinyaller: r?.topSignals.map((s) => s.label) ?? [] };
+        const q = quotes.find((x) => codeOf(x.symbol) === c);
+        const r = scanRows.find((x) => x.symbol === c);
+        return { sembol: c, para_birimi: q?.currency ?? null, fiyat: q?.price ?? null, degisim_yuzde: q ? +q.changePercent.toFixed(2) : null, skor: r?.score ?? null, derece: r?.rating ?? null, sinyaller: r?.topSignals.map((s) => s.label) ?? [] };
       }),
     };
   }),

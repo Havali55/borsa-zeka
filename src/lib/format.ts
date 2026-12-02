@@ -1,4 +1,5 @@
 // Türkçe biçimlendirme yardımcıları (istemci + sunucu)
+import { codeOf } from "./universe";
 const nf = (d: number) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const cache = new Map<number, Intl.NumberFormat>();
 const f = (d: number) => {
@@ -62,4 +63,5 @@ export function dateTR(unix: number, withTime = false) {
   });
 }
 
-export const code = (sym: string) => sym.replace(/\.IS$/i, "");
+/** Yahoo sembolünü görünen/kalıcı koda çevirir (THYAO.IS → THYAO, AAPL → AAPL, evren dışı ABD: SOFI → SOFI.US) */
+export const code = (sym: string) => codeOf(sym);

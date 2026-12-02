@@ -1,7 +1,7 @@
 {
   "name": "borsa",
-  "version": "1.0.0",
-  "description": "Borsa Zekâ: Claude Code'u Borsa İstanbul uzmanına dönüştürür — canlı BIST verisi, 16 teknik gösterge, piyasa tarayıcı, strateji testi, Türkçe haberler, kalıcı portföy ve çok ajanlı yatırım komitesi.",
+  "version": "1.1.0",
+  "description": "Borsa Zekâ: Claude Code'u Borsa İstanbul uzmanına dönüştürür (ABD hisseleri de desteklenir) — canlı BIST verisi, 16 teknik gösterge, piyasa tarayıcı, strateji testi, Türkçe haberler, kalıcı portföy ve çok ajanlı yatırım komitesi.",
   "author": {
     "name": "Havali55",
     "url": "https://github.com/Havali55"

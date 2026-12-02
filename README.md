@@ -5,7 +5,7 @@
 # Borsa Zekâ
 
 **Turn Claude Code into a Borsa Istanbul analyst.**
-Live BIST data, 15 MCP tools, and a multi-agent investment committee, right in your terminal.
+Live BIST data (and US stocks), 15 MCP tools, and a multi-agent investment committee, right in your terminal.
 
 [![CI](https://github.com/Havali55/borsa-zeka/actions/workflows/ci.yml/badge.svg)](https://github.com/Havali55/borsa-zeka/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c3a0.svg)](LICENSE)
@@ -46,6 +46,7 @@ Ask a general-purpose model about a Borsa Istanbul stock and you get stale numbe
 - **A real analysis engine.** 16 indicators (Wilder RSI, MACD, ADX/DMI, Bollinger, Stochastic, MFI, CCI, Williams %R, ATR, Supertrend, OBV…), a composite −100…+100 score, support/resistance clustering, beta, VaR, Sharpe and Sortino, with indicators unit-tested against reference values.
 - **An honest backtester.** Signals fire on the close and trades fill on the next open (no look-ahead), with commission, stop/target, and buy-and-hold comparison.
 - **Multi-agent judgment.** A risk manager subagent deliberately argues the bear case; the chair has to reconcile it.
+- **US stocks too.** `AAPL`, `NVDA`, `BRK-B` work in every command, each analyzed on its own market's terms: beta vs the S&P 500, USD risk-free rate, New York session hours, English news, a ~60-stock US screener (`/borsa:tara ABD yarı iletken`), and USD positions converted to TRY in a mixed portfolio.
 - **It knows you.** Your portfolio, watchlist and investor profile persist across sessions, and every session starts with market context.
 - **No API key.** Claude Code is the brain; the plugin is a self-contained bundle (no `npm install`).
 
@@ -101,6 +102,7 @@ The server is listed on [Glama](https://glama.ai/mcp/servers/Havali55/borsa-zeka
 | `/borsa:portfoy 100 THYAO 290'dan aldım` | Record trades in plain language; risk, concentration, weakest links, rebalancing ideas. |
 | `/borsa:strateji TUPRS` | Strategy lab: 7 strategies, parameter sweeps, 2y vs 5y robustness, overfitting check. |
 | `/borsa:karsilastir AKBNK GARAN YKBNK` | Side-by-side: score, valuation, return/risk, correlation. |
+| `/borsa:komite NVDA` | Works for US stocks too. A ticker listed in both markets defaults to BIST; add `.US` to force the US listing. |
 
 You don't need commands. Plain questions work too ("ASELS alınır mı?", "Bugün hangi sektörler güçlü?"), and Claude picks the tools.
 
@@ -160,6 +162,7 @@ Stock pages link back to Claude Code with copyable commands, and `hisse_analizi`
 - [ ] Dividend data and dividend screening ([#2](https://github.com/Havali55/borsa-zeka/issues/2))
 - [ ] Price and signal alerts ([#5](https://github.com/Havali55/borsa-zeka/issues/5))
 - [ ] VIOP futures ([#4](https://github.com/Havali55/borsa-zeka/issues/4))
+- [x] US stocks (v1.1): S&P 500 beta, USD risk-free rate, US screener, English news, mixed-currency portfolio
 - [x] Hosted (remote) MCP endpoint for claude.ai: `https://borsa-zeka.vercel.app/api/mcp`
 
 ## Contributing

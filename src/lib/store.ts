@@ -4,7 +4,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 export interface Position {
-  symbol: string; // BIST kodu
+  symbol: string; // kod: BIST (THYAO) ya da ABD (AAPL, evren dışıysa SOFI.US); bkz. universe.codeOf
   quantity: number;
   cost: number; // birim maliyet
   addedAt?: string;

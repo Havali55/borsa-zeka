@@ -1,7 +1,7 @@
 "use client";
 import { Plus } from "lucide-react";
 import { useId, useState } from "react";
-import { price } from "@/lib/format";
+import { code, price } from "@/lib/format";
 import { usePortfolio } from "@/lib/store";
 import type { Quote } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
@@ -21,29 +21,35 @@ export function AddForm() {
 
   const symbol = sym.trim().toUpperCase().replace(/\.IS$/, "");
   const known = findStock(symbol);
-  const { data: quotes } = useApi<Quote[]>(known ? `/api/quotes?symbols=${symbol}` : null);
+  const { data: quotes } = useApi<Quote[]>(known ? `/api/quotes?symbols=${encodeURIComponent(symbol)}` : null);
   const livePrice = known ? quotes?.[0]?.price : undefined;
+  const cur = known?.market === "US" ? "USD" : quotes?.[0]?.currency && quotes[0].currency !== "TRY" ? quotes[0].currency : "TL";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!/^[A-Z0-9]{3,6}$/.test(symbol)) return setError("Geçerli bir hisse kodu yaz (ör. THYAO).");
+    if (!/^[A-Z0-9][A-Z0-9.-]{0,9}$/.test(symbol)) return setError("Geçerli bir hisse kodu yaz (ör. THYAO, AAPL).");
     const q = parseNum(qty);
     if (!q || q <= 0) return setError("Adet sıfırdan büyük olmalı.");
     let c = cost.trim() ? parseNum(cost) : livePrice;
-    if (c == null) {
-      // listede olmayan kod: güncel fiyatı çekmeyi dene
+    // Kalıcı kod: listede olmayan kodlar sunucuda çözülür (BIST'te yoksa ABD: SOFI → SOFI.US)
+    let stored = known ? symbol : null;
+    if (c == null || !stored) {
       setBusy(true);
       try {
-        const r = await fetch(`/api/quotes?symbols=${symbol}`);
+        const r = await fetch(`/api/quotes?symbols=${encodeURIComponent(symbol)}`);
         const j = (await r.json()) as Quote[];
-        c = Array.isArray(j) ? j[0]?.price : undefined;
+        const q0 = Array.isArray(j) ? j[0] : undefined;
+        if (q0?.price) {
+          stored = code(q0.symbol);
+          if (c == null) c = q0.price;
+        }
       } catch {}
       setBusy(false);
-      if (c == null) return setError(`${symbol} için fiyat bulunamadı. Kodu kontrol et ya da maliyeti elle gir.`);
+      if (!stored || c == null) return setError(`${symbol} için fiyat bulunamadı. Kodu kontrol et ya da maliyeti elle gir.`);
     }
     if (!c || c <= 0) return setError("Birim maliyet sıfırdan büyük olmalı.");
-    add({ symbol, quantity: q, cost: c });
+    add({ symbol: stored, quantity: q, cost: c });
     setSym("");
     setQty("");
     setCost("");
@@ -76,7 +82,7 @@ export function AddForm() {
           <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" placeholder="100" className={`${inputCls} num text-right`} />
         </label>
         <label>
-          <span className="mb-1 block text-xs text-muted">Birim maliyet (TL)</span>
+          <span className="mb-1 block text-xs text-muted">Birim maliyet ({cur})</span>
           <input
             value={cost}
             onChange={(e) => setCost(e.target.value)}
@@ -99,7 +105,7 @@ export function AddForm() {
         ) : known ? (
           <span className="text-faint">
             {known.name} · {known.sector}
-            {livePrice != null && !cost.trim() && <> · maliyet boş kalırsa güncel fiyat ({price(livePrice)} TL) kullanılır</>}
+            {livePrice != null && !cost.trim() && <> · maliyet boş kalırsa güncel fiyat ({price(livePrice)} {cur}) kullanılır</>}
           </span>
         ) : (
           <span className="text-faint">Aynı hisseyi yeniden eklersen ortalama maliyet otomatik hesaplanır.</span>

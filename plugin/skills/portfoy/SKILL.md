@@ -1,6 +1,6 @@
 ---
 name: portfoy
-description: "Kullanıcının kalıcı BIST portföyünü yönetir ve değerlendirir — pozisyon ekle/çıkar (\"100 lot THYAO 290'dan aldım\"), K/Z, risk, çeşitlendirme, korelasyon, zayıf halkalar ve profile göre somut iyileştirme önerileri. Portföyle ilgili her istekte kullan."
+description: "Kullanıcının kalıcı portföyünü (BIST ve ABD hisseleri; USD pozisyonlar TL'ye çevrilir) yönetir ve değerlendirir — pozisyon ekle/çıkar (\"100 lot THYAO 290'dan aldım\"), K/Z, risk, çeşitlendirme, korelasyon, zayıf halkalar ve profile göre somut iyileştirme önerileri. Portföyle ilgili her istekte kullan."
 argument-hint: "[değişiklik ya da soru — ör. '50 ASELS 140'tan ekle']"
 ---
 # Portföy: $ARGUMENTS
