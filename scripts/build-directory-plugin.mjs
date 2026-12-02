@@ -45,7 +45,7 @@ Full documentation and source: https://github.com/Havali55/borsa-zeka
 
 - **No local code.** This edition contains only Markdown (agents, commands, output style) and connects to the project's remote MCP server at \`${REMOTE_URL}\` (open source: \`src/app/api/mcp/route.ts\` in the repository).
 - **Sent to the server:** only the tool arguments Claude passes (ticker symbols, search terms, parameters). The server is stateless and stores no user data; it fetches market data from Yahoo Finance and headlines from Google News RSS.
-- The full edition (saved portfolio, watchlist, investor profile, session-start market line, status line) runs locally and is installed from the GitHub marketplace: \`/plugin marketplace add Havali55/borsa-zeka\` then \`/plugin install borsa@borsa-zeka\`.
+- A separate full edition of this plugin, which also keeps a saved portfolio, watchlist and investor profile on your own computer, is described in the project's GitHub repository. This directory edition does not install or start it.
 
 ## License
 
