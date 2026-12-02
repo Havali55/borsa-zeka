@@ -29,4 +29,4 @@ Web uygulaması: `npm run dev` → http://localhost:3000
 - Backtest asla ileriye bakmamalı: sinyal kapanışta, işlem ertesi açılışta.
 - Hiçbir çıktı yatırım tavsiyesi gibi sunulmamalı.
 
-PR açmadan önce: `npx tsc --noEmit -p . && npx eslint src mcp && npm test`.
+PR açmadan önce: `npm run typecheck && npx eslint src mcp && npm test`.

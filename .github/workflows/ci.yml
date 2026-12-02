@@ -16,7 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Tip kontrolü
-        run: npx tsc --noEmit -p .
+        run: npm run typecheck
       - name: Lint
         run: npx eslint src mcp
       - name: Birim testleri

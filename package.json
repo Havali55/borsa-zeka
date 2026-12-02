@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "mcp:build": "esbuild mcp/server.ts --bundle --platform=node --format=esm --target=node22 --conditions=react-server --outfile=plugin/server/server.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\""
+    "mcp:build": "esbuild mcp/server.ts --bundle --platform=node --format=esm --target=node22 --conditions=react-server --outfile=plugin/server/server.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\"",
+    "typecheck": "next typegen && tsc --noEmit -p ."
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
