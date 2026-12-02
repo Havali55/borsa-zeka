@@ -7,7 +7,7 @@
     "url": "https://github.com/Havali55/borsa-zeka",
     "source": "github"
   },
-  "websiteUrl": "https://github.com/Havali55/borsa-zeka",
+  "websiteUrl": "https://borsa-zeka.vercel.app",
   "version": "1.0.0",
   "packages": [
     {
@@ -17,6 +17,12 @@
       "transport": {
         "type": "stdio"
       }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://borsa-zeka.vercel.app/api/mcp"
     }
   ]
 }

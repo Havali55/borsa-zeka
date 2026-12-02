@@ -65,6 +65,10 @@ Claude Code'u yeniden başlat (ya da `/reload-plugins`). İsteğe bağlı:
 
 [`borsa-zeka.mcpb`](https://github.com/Havali55/borsa-zeka/releases/latest/download/borsa-zeka.mcpb) dosyasını indir ve çift tıkla (ya da Ayarlar → Uzantılar'a sürükle). Aynı 15 araç, kurulum gerektirmez.
 
+### claude.ai ve Claude mobil (uzak, kurulumsuz)
+
+Ayarlar → Bağlayıcılar → **Özel bağlayıcı ekle**, URL: `https://borsa-zeka.vercel.app/api/mcp`. HTTPS üzerinden 12 analiz aracı; sunucuda veri saklanmaz (kayıtlı portföy/izleme/profil araçları yerelde kalır).
+
 ### Diğer MCP istemcileri
 
 ```json
@@ -139,7 +143,7 @@ npm install && npm run dev     # http://localhost:3000
 - [ ] Temettü verisi ve temettü taraması ([#2](https://github.com/Havali55/borsa-zeka/issues/2))
 - [ ] Fiyat ve sinyal alarmları ([#5](https://github.com/Havali55/borsa-zeka/issues/5))
 - [ ] VİOP vadelileri ([#4](https://github.com/Havali55/borsa-zeka/issues/4))
-- [ ] claude.ai ve Anthropic eklenti dizini için uzak (barındırılan) MCP sunucusu
+- [x] claude.ai için uzak (barındırılan) MCP sunucusu: `https://borsa-zeka.vercel.app/api/mcp`
 
 ## Katkı
 

@@ -47,3 +47,6 @@ borsa-raporlar/
 mcp/dist/
 dist/
 CLAUDE.local.md
+
+.vercel
+.env*

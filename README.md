@@ -67,6 +67,10 @@ Restart Claude Code (or `/reload-plugins`). Optional extras:
 
 Download [`borsa-zeka.mcpb`](https://github.com/Havali55/borsa-zeka/releases/latest/download/borsa-zeka.mcpb) and double-click it (or drag it into Settings → Extensions). The same 15 tools, no setup.
 
+### claude.ai and Claude mobile (remote, no install)
+
+Settings → Connectors → **Add custom connector**, URL: `https://borsa-zeka.vercel.app/api/mcp`. 12 analysis tools over HTTPS; no data is stored on the server (saved portfolio/watchlist/profile tools stay local).
+
 ### Any MCP client
 
 ```json
@@ -143,7 +147,7 @@ Stock pages link back to Claude Code with copyable commands, and `hisse_analizi`
 - [ ] Dividend data and dividend screening ([#2](https://github.com/Havali55/borsa-zeka/issues/2))
 - [ ] Price and signal alerts ([#5](https://github.com/Havali55/borsa-zeka/issues/5))
 - [ ] VIOP futures ([#4](https://github.com/Havali55/borsa-zeka/issues/4))
-- [ ] Hosted (remote) MCP endpoint for claude.ai and the Anthropic plugin directory
+- [x] Hosted (remote) MCP endpoint for claude.ai: `https://borsa-zeka.vercel.app/api/mcp`
 
 ## Contributing
 
