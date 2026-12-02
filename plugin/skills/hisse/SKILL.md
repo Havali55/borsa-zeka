@@ -11,7 +11,7 @@ argument-hint: "<SEMBOL> [soru]"
 - `hisse_analizi` ($0)
 - `terminal_grafik` ($0, donem 6mo)
 - `haberler` ($0, limit 6)
-- `yatirimci_profili` (oku)
+- `yatirimci_profili` (oku) — araç yoksa (uzak sürüm) atla
 
 ## Cevap
 ```

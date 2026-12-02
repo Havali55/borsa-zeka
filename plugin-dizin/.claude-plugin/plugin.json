@@ -1,0 +1,27 @@
+{
+  "name": "borsa",
+  "version": "1.0.0",
+  "description": "Borsa Zekâ: Claude Code'u Borsa İstanbul uzmanına dönüştürür — canlı BIST verisi, 16 teknik gösterge, piyasa tarayıcı, strateji testi, Türkçe haberler, kalıcı portföy ve çok ajanlı yatırım komitesi.",
+  "author": {
+    "name": "Havali55",
+    "url": "https://github.com/Havali55"
+  },
+  "keywords": [
+    "borsa",
+    "bist",
+    "hisse",
+    "finans",
+    "teknik-analiz",
+    "turkce"
+  ],
+  "homepage": "https://github.com/Havali55/borsa-zeka",
+  "repository": "https://github.com/Havali55/borsa-zeka",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://github.com/Havali55/borsa-zeka/blob/main/PRIVACY.md",
+  "mcpServers": {
+    "borsa": {
+      "type": "http",
+      "url": "https://borsa-zeka.vercel.app/api/mcp"
+    }
+  }
+}

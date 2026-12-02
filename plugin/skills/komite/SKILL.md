@@ -8,7 +8,7 @@ argument-hint: "<HİSSE KODU> [ek bağlam]"
 Sen komite başkanısın. Hedef: **$0** için dört bağımsız uzman görüşünü toplayıp çelişkileri tartan, dürüst ve uygulanabilir bir karar raporu üretmek.
 
 ## 1. Hazırlık (paralel, kısa)
-- `yatirimci_profili` (islem: oku) — kullanıcının risk/vade/sermaye bilgisi.
+- `yatirimci_profili` (islem: oku) — kullanıcının risk/vade/sermaye bilgisi. Araç yoksa (uzak sürüm) atla ve genel bir profil varsay.
 - `anlik_fiyat` ([$0]) — sembolün geçerli olduğunu doğrula. Geçersizse kullanıcıya bildir ve dur.
 - Kullanıcıya tek satır yaz: "Komite toplanıyor: 4 uzman $0'ı paralel inceliyor…"
 

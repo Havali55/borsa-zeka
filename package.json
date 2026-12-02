@@ -10,7 +10,8 @@
     "test": "vitest run",
     "mcp:build": "esbuild mcp/server.ts --bundle --platform=node --format=esm --target=node22 --conditions=react-server --outfile=plugin/server/server.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\"",
     "typecheck": "next typegen && tsc --noEmit -p .",
-    "mcpb:pack": "npm run mcp:build && python scripts/pack-mcpb.py"
+    "mcpb:pack": "npm run mcp:build && python scripts/pack-mcpb.py",
+    "plugin:dizin": "node scripts/build-directory-plugin.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

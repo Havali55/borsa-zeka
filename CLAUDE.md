@@ -7,6 +7,7 @@ Borsa İstanbul (BIST) için yapay zekâ aracı. Asıl ürün **Claude Code ekle
 ## Yapı
 - `src/lib/` — paylaşılan motor (web + MCP): `yahoo.ts` veri (Yahoo Finance, Google News RSS, önbellek), `indicators.ts` saf göstergeler, `analysis.ts` sinyaller + bileşik skor, `backtest.ts`, `scanner.ts`, `agent-tools.ts` araç yürütücüleri, `user-store.ts` kalıcı kullanıcı verisi, `universe.ts` hisse evreni.
 - `mcp/server.ts` — MCP sunucusu (Türkçe araç adları). `npm run mcp:build` ile `plugin/server/server.mjs`'e tek dosya olarak paketlenir (`--conditions=react-server`: `server-only` importu yüzünden gerekli). **`src/lib` ya da `mcp/` değişince yeniden paketle.**
+- `plugin-dizin/` — Claude Dizini için hafif varyant (hook/script/yerel sunucu yok, uzak MCP). `plugin/` değişince `npm run plugin:dizin` ile yeniden üret, elle düzenleme.
 - `plugin/` — Claude Code eklentisi: `agents/` (teknik-analist, temel-analist, haber-analisti, risk-yoneticisi), `skills/` (komite, brifing, hisse, tara, portfoy, strateji, karsilastir, profil), `hooks/` (SessionStart bağlamı), `scripts/` (durum satırı), `output-styles/`.
 - `src/app/` — web sayfaları ve API rotaları; `src/components/` — arayüz.
 
