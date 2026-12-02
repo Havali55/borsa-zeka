@@ -61,6 +61,16 @@ Claude Code'u yeniden başlat (ya da `/reload-plugins`). İsteğe bağlı:
 
 <p align="center"><img src="docs/images/statusline.png" width="760" alt="Durum satırı: BIST100, USD/TRY, EUR/TRY, altın, seans durumu" /></p>
 
+### Claude Desktop
+
+[`borsa-zeka.mcpb`](https://github.com/Havali55/borsa-zeka/releases/latest/download/borsa-zeka.mcpb) dosyasını indir ve çift tıkla (ya da Ayarlar → Uzantılar'a sürükle). Aynı 15 araç, kurulum gerektirmez.
+
+### Diğer MCP istemcileri
+
+```json
+{ "mcpServers": { "borsa": { "command": "node", "args": ["/yol/borsa-zeka/plugin/server/server.mjs"] } } }
+```
+
 ## Komutlar
 
 | Komut | Ne yapar |

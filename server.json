@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Havali55/borsa-zeka",
+  "title": "Borsa Zekâ",
+  "description": "BIST (Borsa İstanbul) uzmanı: canlı veri, 16 gösterge, tarayıcı, backtest, Türkçe haber, portföy",
+  "repository": {
+    "url": "https://github.com/Havali55/borsa-zeka",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/Havali55/borsa-zeka",
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/Havali55/borsa-zeka/releases/download/v1.0.0/borsa-zeka.mcpb",
+      "fileSha256": "39977c136d97913bfd1334aab3d3b48238b32c6f5098549919e96a77dd8ebd6a",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

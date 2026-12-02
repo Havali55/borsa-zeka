@@ -45,3 +45,4 @@ next-env.d.ts
 borsa-raporlar/
 .claude/settings.local.json
 mcp/dist/
+dist/

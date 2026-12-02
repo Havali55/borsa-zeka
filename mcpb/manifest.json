@@ -1,0 +1,114 @@
+{
+  "manifest_version": "0.3",
+  "name": "borsa-zeka",
+  "display_name": "Borsa Zekâ",
+  "version": "1.0.0",
+  "description": "Borsa İstanbul (BIST) uzmanı: canlı veri, 16 teknik gösterge, tarayıcı, backtest, Türkçe haberler ve kalıcı portföy.",
+  "long_description": "Borsa Zekâ, Claude'a Borsa İstanbul için gerçek araçlar verir: canlı (≈15 dk gecikmeli) fiyatlar, 16 teknik gösterge ve -100..+100 bileşik skor, ~120 hisselik piyasa tarayıcı, ileriye bakmayan strateji backtest'i, hisse karşılaştırma ve korelasyon, KAP dahil Türkçe haberler, terminal grafiği ve kalıcı portföy/izleme listesi/yatırımcı profili. Yatırım tavsiyesi değildir.",
+  "author": {
+    "name": "Havali55",
+    "url": "https://github.com/Havali55"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Havali55/borsa-zeka"
+  },
+  "homepage": "https://github.com/Havali55/borsa-zeka",
+  "documentation": "https://github.com/Havali55/borsa-zeka#readme",
+  "support": "https://github.com/Havali55/borsa-zeka/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "keywords": [
+    "borsa",
+    "bist",
+    "borsa-istanbul",
+    "stock-market",
+    "technical-analysis",
+    "backtesting",
+    "turkey",
+    "finance"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "server/server.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/server.mjs"
+      ],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "piyasa_ozeti",
+      "description": "Piyasa özeti"
+    },
+    {
+      "name": "anlik_fiyat",
+      "description": "Anlık fiyat"
+    },
+    {
+      "name": "hisse_analizi",
+      "description": "Hisse analizi"
+    },
+    {
+      "name": "terminal_grafik",
+      "description": "Terminal grafiği"
+    },
+    {
+      "name": "fiyat_gecmisi",
+      "description": "Fiyat geçmişi"
+    },
+    {
+      "name": "piyasa_tarama",
+      "description": "Piyasa taraması"
+    },
+    {
+      "name": "sektor_gorunumu",
+      "description": "Sektör görünümü"
+    },
+    {
+      "name": "strateji_testi",
+      "description": "Strateji testi"
+    },
+    {
+      "name": "strateji_karsilastir",
+      "description": "Tüm stratejileri karşılaştır"
+    },
+    {
+      "name": "hisse_karsilastir",
+      "description": "Karşılaştır"
+    },
+    {
+      "name": "haberler",
+      "description": "Haberler"
+    },
+    {
+      "name": "portfoy_analizi",
+      "description": "Portföy analizi"
+    },
+    {
+      "name": "portfoy_guncelle",
+      "description": "Portföyü güncelle"
+    },
+    {
+      "name": "izleme_listesi",
+      "description": "İzleme listesi"
+    },
+    {
+      "name": "yatirimci_profili",
+      "description": "Yatırımcı profili"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  }
+}

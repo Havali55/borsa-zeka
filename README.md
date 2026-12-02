@@ -63,6 +63,16 @@ Restart Claude Code (or `/reload-plugins`). Optional extras:
 
 <p align="center"><img src="docs/images/statusline.png" width="760" alt="Status line: BIST100, USD/TRY, EUR/TRY, gold, session state" /></p>
 
+### Claude Desktop
+
+Download [`borsa-zeka.mcpb`](https://github.com/Havali55/borsa-zeka/releases/latest/download/borsa-zeka.mcpb) and double-click it (or drag it into Settings → Extensions). The same 15 tools, no setup.
+
+### Any MCP client
+
+```json
+{ "mcpServers": { "borsa": { "command": "node", "args": ["/path/to/borsa-zeka/plugin/server/server.mjs"] } } }
+```
+
 ## Commands
 
 | Command | What it does |
