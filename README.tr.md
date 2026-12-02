@@ -18,7 +18,7 @@ Canlı BIST verisi, 15 MCP aracı ve çok ajanlı bir yatırım komitesi, doğru
   <img src="docs/images/demo.gif" width="860" alt="Demo: eklentiyi kur, /borsa:hisse THYAO ile terminal grafikli tek hisse analizi, ardından /borsa:komite TUPRS ile dört uzman alt ajanın paralel çalıştığı yatırım komitesi" />
 </p>
 
-<sub>Gerçek çıktılar, hızlandırılmış · <a href="https://github.com/Havali55/borsa-zeka/releases/download/v1.0.0/borsa-zeka-demo.mp4">50 saniyelik tam video (MP4, 1080p)</a></sub>
+<sub>Gerçek çıktılar, hızlandırılmış · <a href="https://github.com/Havali55/borsa-zeka/releases/download/v1.0.0/borsa-zeka-demo.mp4">50 saniyelik tam video (MP4, 1080p)</a> · <a href="https://dev.to/havali55/i-built-an-investment-committee-of-four-claude-subagents-for-borsa-istanbul-4fgp">Nasıl çalışıyor (makale, EN)</a></sub>
 
 </div>
 

@@ -37,11 +37,7 @@ Araç adları Türkçe (`hisse_analizi`, `piyasa_tarama`, `strateji_testi`…), 
    - **Temel analist:** F/K, PD/DD, FD/FAVÖK, kârlılık, borçluluk ve sektördeki rakiplerle kıyas.
    - **Haber analisti:** şirket haberleri, KAP gündemi ve makro etkenler (TCMB, kur, Brent).
    - **Risk yöneticisi:** şeytanın avukatı. Ayı tezini kurar; volatilite, maksimum düşüş, VaR ve korelasyonu ölçer, pozisyon büyüklüğü önerir.
-3. **Sentez:** her uzman raporunu makinenin okuyabileceği tek bir satırla bitirmek zorunda:
-   ```
-   DURUŞ: olumlu|olumsuz|nötr; İNANÇ: 0-100
-   ```
-   Başkan bu satırları okur, uzlaşılan ve ayrışılan noktaları bulur. Talimatta açıkça şu yazıyor: *ayrışmayı gizleme, kimin kanıtı daha güçlüyse onu açıkça tart.*
+3. **Sentez:** her uzman raporunu makinenin okuyabileceği tek bir satırla bitirmek zorunda: `DURUŞ: olumlu|olumsuz|nötr; İNANÇ: 0-100`. Başkan bu satırları okur, uzlaşılan ve ayrışılan noktaları bulur. Talimatta açıkça şu yazıyor: *ayrışmayı gizleme, kimin kanıtı daha güçlüyse onu açıkça tart.*
 4. **Rapor:** sabit bir biçimde yazılır: oylar, grafik, tetikleyici seviyeli boğa ve ayı senaryoları, profile göre boyutlandırılmış işlem planı.
 
 Tüpraş'la yapılan gerçek bir çalıştırma 2 dakika 37 saniye sürdü ve şunu üretti:

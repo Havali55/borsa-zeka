@@ -1,6 +1,6 @@
 ---
 title: "I built an investment committee of four Claude subagents for Borsa Istanbul"
-published: false
+published: true  # https://dev.to/havali55/i-built-an-investment-committee-of-four-claude-subagents-for-borsa-istanbul-4fgp
 description: "How I turned Claude Code into a BIST analyst with an MCP server, four parallel subagents and a chair that has to admit when its experts disagree, plus what the Claude plugin directory taught me."
 tags: claude, mcp, ai, opensource
 cover_image: https://raw.githubusercontent.com/Havali55/borsa-zeka/main/docs/images/social-preview.png
@@ -24,16 +24,15 @@ LLMs are good at reasoning about markets and bad at remembering market data. The
 That rule shapes the architecture:
 
 ```
-            ┌───────────────────────────── src/lib (one engine) ─────────────────────────────┐
-            │ yahoo.ts      data: quotes, history, fundamentals, Google News RSS, cache        │
-            │ indicators.ts pure functions: RSI (Wilder), MACD, ADX/DMI, Bollinger, ATR, ...   │
-            │ analysis.ts   signals + composite score (-100..+100)                             │
-            │ backtest.ts   strategies, no look-ahead                                          │
-            └───────────────┬──────────────────────────┬───────────────────────────┬──────────┘
-                            │                          │                           │
-              MCP server (stdio, 15 tools)     Next.js web app             Remote MCP endpoint
-              bundled to one .mjs file         (charts, screener,          (Streamable HTTP,
-              inside the plugin                 backtests)                  stateless)
+src/lib (one engine)
+├─ yahoo.ts       quotes, history, fundamentals, news
+├─ indicators.ts  RSI, MACD, ADX/DMI, Bollinger, ATR...
+├─ analysis.ts    signals + composite score (-100..100)
+└─ backtest.ts    strategies, no look-ahead
+   │
+   ├─► MCP server: stdio, 15 tools, one bundled .mjs
+   ├─► Next.js web app: charts, screener, backtests
+   └─► Remote MCP: Streamable HTTP, stateless
 ```
 
 One engine serves three surfaces. The MCP server is bundled with esbuild into a single file that ships inside the plugin, so users need nothing but Node. The web app reuses the same functions for interactive charts. A stateless HTTP endpoint exposes the read-only tools for clients that can't run local code.
@@ -50,11 +49,7 @@ The tools have Turkish names (`hisse_analizi`, `piyasa_tarama`, `strateji_testi`
    - **Fundamental analyst:** P/E, P/B, EV/EBITDA, profitability, leverage and peer comparison.
    - **News analyst:** company news, public disclosures and macro drivers (central bank, FX, oil).
    - **Risk manager:** the devil's advocate. It writes the bear case, measures volatility, drawdown, VaR and correlation, and sizes the position.
-3. **Reconcile.** Every specialist must end its report with one machine-readable line:
-   ```
-   DURUŞ: olumlu|olumsuz|nötr; İNANÇ: 0-100      (stance; conviction)
-   ```
-   The chair reads these lines, finds where the experts agree and disagree, and is told explicitly: *don't hide the disagreement, say whose evidence is stronger.*
+3. **Reconcile.** Every specialist must end its report with one machine-readable line, `DURUŞ: olumlu|olumsuz|nötr; İNANÇ: 0-100` (stance; conviction). The chair reads these lines, finds where the experts agree and disagree, and is told explicitly: *don't hide the disagreement, say whose evidence is stronger.*
 4. **Report:** a fixed format with votes, a chart, bull and bear scenarios with trigger levels, and a trading plan sized to the profile.
 
 Here is what that looked like in a real run on TUPRS (Tüpraş, the Turkish refiner). It took 2 min 37 s:

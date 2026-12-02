@@ -18,7 +18,7 @@ Live BIST data, 15 MCP tools, and a multi-agent investment committee, right in y
   <img src="docs/images/demo.gif" width="860" alt="Demo: install the plugin, run /borsa:hisse THYAO for a single-stock analysis with a terminal chart, then /borsa:komite TUPRS where four specialist subagents work in parallel and the chair writes a verdict" />
 </p>
 
-<sub>Real outputs, sped up · <a href="https://github.com/Havali55/borsa-zeka/releases/download/v1.0.0/borsa-zeka-demo.mp4">Full 50-second video (MP4, 1080p)</a></sub>
+<sub>Real outputs, sped up · <a href="https://github.com/Havali55/borsa-zeka/releases/download/v1.0.0/borsa-zeka-demo.mp4">Full 50-second video (MP4, 1080p)</a> · <a href="https://dev.to/havali55/i-built-an-investment-committee-of-four-claude-subagents-for-borsa-istanbul-4fgp">How it works (write-up)</a></sub>
 
 </div>
 
