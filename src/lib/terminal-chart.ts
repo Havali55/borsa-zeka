@@ -1,5 +1,5 @@
 // Terminal için Unicode fiyat grafiği (Claude Code'da kod bloğu içinde gösterilir)
-import type { Candle } from "../src/lib/types";
+import type { Candle } from "./types";
 
 const BLOCKS = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
 
