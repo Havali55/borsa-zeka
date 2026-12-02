@@ -44291,7 +44291,7 @@ function update(fn) {
 
 // src/lib/mcp-server.ts
 var WEB = (process.env.BORSA_WEB_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");
-var VERSION = "1.1.0";
+var VERSION = "1.1.1";
 function createBorsaServer(opts = {}) {
   const server = new McpServer(
     { name: "borsa", title: "Borsa Zek\xE2", version: VERSION },
@@ -44337,7 +44337,7 @@ function createBorsaServer(opts = {}) {
     {
       title: "Anl\u0131k fiyat",
       description: "Bir veya birden \xE7ok sembol\xFCn anl\u0131k (gecikmeli) fiyat\u0131, g\xFCnl\xFCk de\u011Fi\u015Fimi, hacmi, g\xFCn i\xE7i ve 52 haftal\u0131k aral\u0131\u011F\u0131.",
-      inputSchema: { semboller: external_exports.array(sym).min(1).max(50) },
+      inputSchema: { semboller: external_exports.array(sym).min(1).max(50).describe('1-50 sembol, \xF6r. ["THYAO", "AAPL", "USDTRY=X"]') },
       annotations: RO
     },
     run(async ({ semboller }) => {
@@ -44387,8 +44387,8 @@ function createBorsaServer(opts = {}) {
       inputSchema: {
         sembol: sym,
         donem: external_exports.enum(["1mo", "3mo", "6mo", "1y", "2y", "5y"]).optional().describe("Varsay\u0131lan 6mo"),
-        genislik: external_exports.number().int().min(30).max(110).optional(),
-        yukseklik: external_exports.number().int().min(6).max(24).optional(),
+        genislik: external_exports.number().int().min(30).max(110).optional().describe("Grafik geni\u015Fli\u011Fi, karakter (varsay\u0131lan 72)"),
+        yukseklik: external_exports.number().int().min(6).max(24).optional().describe("Grafik y\xFCksekli\u011Fi, sat\u0131r (varsay\u0131lan 14)"),
         seviyeler: external_exports.boolean().optional().describe("Destek/diren\xE7 \xE7izgileri (varsay\u0131lan true)")
       },
       annotations: RO
@@ -44417,8 +44417,8 @@ function createBorsaServer(opts = {}) {
       description: "OHLCV fiyat ge\xE7mi\u015Fi (en fazla son 120 bar). Belirli tarihlerdeki hareketleri, formasyonlar\u0131 ya da g\xFCn i\xE7i seyri incelemek i\xE7in.",
       inputSchema: {
         sembol: sym,
-        donem: external_exports.enum(["5d", "1mo", "3mo", "6mo", "1y", "2y", "5y"]),
-        aralik: external_exports.enum(["15m", "60m", "1d", "1wk", "1mo"])
+        donem: external_exports.enum(["5d", "1mo", "3mo", "6mo", "1y", "2y", "5y"]).describe("Geriye d\xF6n\xFCk s\xFCre"),
+        aralik: external_exports.enum(["15m", "60m", "1d", "1wk", "1mo"]).describe("Bar aral\u0131\u011F\u0131; 15m/60m yaln\u0131z k\u0131sa d\xF6nemlerde (5d, 1mo)")
       },
       annotations: RO
     },
@@ -44433,11 +44433,11 @@ function createBorsaServer(opts = {}) {
       inputSchema: {
         evren: external_exports.enum(["bist30", "all", "abd"]).optional().describe("Varsay\u0131lan all (BIST); abd = ABD b\xFCy\xFCk \u015Firketleri"),
         sirala: external_exports.enum(SORTS).optional().describe("'-' \xF6neki artan s\u0131ralama; varsay\u0131lan score (azalan)"),
-        sektor: external_exports.string().optional(),
-        skor_en_az: external_exports.number().optional(),
-        rsi_en_fazla: external_exports.number().optional(),
-        rsi_en_az: external_exports.number().optional(),
-        limit: external_exports.number().int().min(1).max(40).optional()
+        sektor: external_exports.string().optional().describe("Sekt\xF6r ad\u0131 (a\xE7\u0131klamadaki listeden), \xF6r. Bankac\u0131l\u0131k ya da Teknoloji"),
+        skor_en_az: external_exports.number().optional().describe("En d\xFC\u015F\xFCk teknik skor (-100..100)"),
+        rsi_en_fazla: external_exports.number().optional().describe("En y\xFCksek RSI(14); a\u015F\u0131r\u0131 sat\u0131m i\xE7in 30"),
+        rsi_en_az: external_exports.number().optional().describe("En d\xFC\u015F\xFCk RSI(14); a\u015F\u0131r\u0131 al\u0131m i\xE7in 70"),
+        limit: external_exports.number().int().min(1).max(40).optional().describe("D\xF6nd\xFCr\xFClecek hisse say\u0131s\u0131 (varsay\u0131lan 15)")
       },
       annotations: RO
     },
@@ -44486,8 +44486,8 @@ function createBorsaServer(opts = {}) {
       description: `Bir hissede strateji backtest'i (yaln\u0131z uzun pozisyon, sinyal kapan\u0131\u015Fta, i\u015Flem ertesi a\xE7\u0131l\u0131\u015Fta, %0,2 komisyon, Sharpe piyasan\u0131n risksiz faizi d\xFC\u015F\xFClerek: BIST TL, ABD USD). Stratejiler: ${STRATEGIES.map((s) => `${s.id} = ${s.name} [${s.params.map((p) => `${p.key}=${p.default}`).join(", ")}]`).join("; ")}.`,
       inputSchema: {
         sembol: sym,
-        strateji: external_exports.enum(STRAT_IDS),
-        parametreler: external_exports.record(external_exports.string(), external_exports.number()).optional(),
+        strateji: external_exports.enum(STRAT_IDS).describe("Strateji kimli\u011Fi (a\xE7\u0131klamadaki listeden)"),
+        parametreler: external_exports.record(external_exports.string(), external_exports.number()).optional().describe('Varsay\u0131lanlar\u0131 ezen parametreler, \xF6r. { "fast": 10, "slow": 30 }'),
         donem: external_exports.enum(["1y", "2y", "5y", "10y"]).optional().describe("Varsay\u0131lan 5y"),
         zarar_durdur: external_exports.number().min(0).max(0.9).optional().describe("Oran: 0.08 = %8"),
         kar_al: external_exports.number().min(0).max(10).optional().describe("Oran: 0.2 = %20")
@@ -44532,7 +44532,7 @@ function createBorsaServer(opts = {}) {
     {
       title: "Kar\u015F\u0131la\u015Ft\u0131r",
       description: "2-8 enstr\xFCman\u0131 kar\u015F\u0131la\u015Ft\u0131r\u0131r: d\xF6nem getirisi, y\u0131ll\u0131k volatilite, maks. d\xFC\u015F\xFC\u015F, getiri/risk ve g\xFCnl\xFCk getiri korelasyon matrisi. G\xF6reli g\xFC\xE7, rakip k\u0131yas\u0131 ve \xE7e\u015Fitlendirme i\xE7in.",
-      inputSchema: { semboller: external_exports.array(sym).min(2).max(8), donem: external_exports.enum(["1mo", "3mo", "6mo", "1y", "2y", "5y"]).optional() },
+      inputSchema: { semboller: external_exports.array(sym).min(2).max(8).describe("2-8 sembol"), donem: external_exports.enum(["1mo", "3mo", "6mo", "1y", "2y", "5y"]).optional().describe("Varsay\u0131lan 1y") },
       annotations: RO
     },
     run(async (a) => await executeTool("compare_stocks", { symbols: a.semboller, range: a.donem }, {}))
@@ -44542,7 +44542,11 @@ function createBorsaServer(opts = {}) {
     {
       title: "Haberler",
       description: "Haber ba\u015Fl\u0131klar\u0131 (son 60 g\xFCn, en yeni \xF6nce). BIST i\xE7in T\xFCrk\xE7e kaynaklar (KAP haberleri dahil), ABD hisseleri i\xE7in \u0130ngilizce kaynaklar. Hisse kodu (THYAO, AAPL) ya da konu ('TCMB faiz karar\u0131', 'Fed rate decision') ver; dil verilmezse kodun piyasas\u0131na g\xF6re se\xE7ilir. Ayr\u0131nt\u0131 gerekiyorsa ba\u015Fl\u0131\u011F\u0131n ba\u011Flant\u0131s\u0131n\u0131 WebFetch ile ya da WebSearch ile derinle\u015Ftir.",
-      inputSchema: { sorgu: external_exports.string().min(1).max(100), limit: external_exports.number().int().min(1).max(20).optional(), dil: external_exports.enum(["tr", "en"]).optional() },
+      inputSchema: {
+        sorgu: external_exports.string().min(1).max(100).describe("Hisse kodu (THYAO, AAPL) ya da serbest konu"),
+        limit: external_exports.number().int().min(1).max(20).optional().describe("Ba\u015Fl\u0131k say\u0131s\u0131 (varsay\u0131lan 10)"),
+        dil: external_exports.enum(["tr", "en"]).optional().describe("Haber dili; verilmezse kodun piyasas\u0131na g\xF6re")
+      },
       annotations: RO
     },
     run(async (a) => await executeTool("get_news", { query: a.sorgu, limit: a.limit, language: a.dil }, {}))
@@ -44553,7 +44557,7 @@ function createBorsaServer(opts = {}) {
       title: "Portf\xF6y analizi",
       description: "Kullan\u0131c\u0131n\u0131n kay\u0131tl\u0131 portf\xF6y\xFCn\xFC (ya da verilen pozisyonlar\u0131) analiz eder; BIST ve ABD hisseleri birlikte olabilir (USD pozisyonlar g\xFCncel kurla TL'ye \xE7evrilir): de\u011Fer, K/Z, a\u011F\u0131rl\u0131klar, sekt\xF6r da\u011F\u0131l\u0131m\u0131, her pozisyonun teknik skoru/betas\u0131/volatilitesi, portf\xF6y volatilitesi, beta, maks. d\xFC\u015F\xFC\u015F, ortalama korelasyon.",
       inputSchema: {
-        pozisyonlar: external_exports.array(external_exports.object({ sembol: external_exports.string(), adet: external_exports.number().positive(), maliyet: external_exports.number().positive().optional().describe("Birim maliyet, hissenin kendi para biriminde (ABD hissesi i\xE7in USD)") })).optional().describe("Verilmezse kay\u0131tl\u0131 portf\xF6y kullan\u0131l\u0131r")
+        pozisyonlar: external_exports.array(external_exports.object({ sembol: external_exports.string().describe("Hisse kodu"), adet: external_exports.number().positive().describe("Pay adedi"), maliyet: external_exports.number().positive().optional().describe("Birim maliyet, hissenin kendi para biriminde (ABD hissesi i\xE7in USD)") })).optional().describe("Verilmezse kay\u0131tl\u0131 portf\xF6y kullan\u0131l\u0131r")
       },
       annotations: RO
     },
@@ -44572,11 +44576,11 @@ function createBorsaServer(opts = {}) {
         title: "Portf\xF6y\xFC g\xFCncelle",
         description: "Kal\u0131c\u0131 portf\xF6y\xFC de\u011Fi\u015Ftirir (oturumlar aras\u0131 saklan\u0131r). islem: 'ekle' (ayn\u0131 hisse varsa a\u011F\u0131rl\u0131kl\u0131 ortalama maliyetle birle\u015Ftirir), 'cikar' (adet verilirse k\u0131smi sat\u0131\u015F, verilmezse tamam\u0131), 'ayarla' (adet/maliyeti do\u011Frudan yaz), 'listele', 'temizle'. Maliyet hissenin kendi para birimindedir (ABD i\xE7in USD); verilmezse g\xFCncel fiyat kullan\u0131l\u0131r. Kullan\u0131c\u0131n\u0131n a\xE7\u0131k\xE7a istedi\u011Fi de\u011Fi\u015Fiklikleri yap.",
         inputSchema: {
-          islem: external_exports.enum(["ekle", "cikar", "ayarla", "listele", "temizle"]),
-          sembol: external_exports.string().optional(),
-          adet: external_exports.number().positive().optional(),
-          maliyet: external_exports.number().positive().optional(),
-          not: external_exports.string().max(200).optional()
+          islem: external_exports.enum(["ekle", "cikar", "ayarla", "listele", "temizle"]).describe("Yap\u0131lacak i\u015Flem"),
+          sembol: external_exports.string().optional().describe("Hisse kodu (listele/temizle d\u0131\u015F\u0131nda gerekli)"),
+          adet: external_exports.number().positive().optional().describe("Pay adedi"),
+          maliyet: external_exports.number().positive().optional().describe("Birim maliyet, hissenin kendi para biriminde"),
+          not: external_exports.string().max(200).optional().describe("Pozisyona k\u0131sa not")
         },
         annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }
       },
@@ -44624,7 +44628,7 @@ function createBorsaServer(opts = {}) {
       {
         title: "\u0130zleme listesi",
         description: "Kal\u0131c\u0131 izleme listesi. islem: 'listele' (g\xFCncel fiyat, g\xFCnl\xFCk de\u011Fi\u015Fim ve teknik skorla), 'ekle', 'cikar'.",
-        inputSchema: { islem: external_exports.enum(["listele", "ekle", "cikar"]), semboller: external_exports.array(external_exports.string()).optional() },
+        inputSchema: { islem: external_exports.enum(["listele", "ekle", "cikar"]).describe("Yap\u0131lacak i\u015Flem"), semboller: external_exports.array(external_exports.string()).optional().describe("ekle/cikar i\xE7in hisse kodlar\u0131") },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
       },
       run(async (a) => {
@@ -44655,11 +44659,11 @@ function createBorsaServer(opts = {}) {
         title: "Yat\u0131r\u0131mc\u0131 profili",
         description: "Kullan\u0131c\u0131n\u0131n kal\u0131c\u0131 yat\u0131r\u0131mc\u0131 profilini okur ya da g\xFCnceller (risk tolerans\u0131, vade, sermaye, tek pozisyon \xFCst s\u0131n\u0131r\u0131, tercihler). \xD6neri ve pozisyon b\xFCy\xFCkl\xFC\u011F\xFC hesaplarken bu profili dikkate al. Kullan\u0131c\u0131 profil bilgisini s\xF6yledi\u011Finde kaydet.",
         inputSchema: {
-          islem: external_exports.enum(["oku", "guncelle"]),
-          risk: external_exports.enum(["d\xFC\u015F\xFCk", "orta", "y\xFCksek"]).optional(),
-          vade: external_exports.enum(["k\u0131sa", "orta", "uzun"]).optional(),
-          sermaye_tl: external_exports.number().positive().optional(),
-          maks_pozisyon_yuzde: external_exports.number().min(1).max(100).optional(),
+          islem: external_exports.enum(["oku", "guncelle"]).describe("Profili oku ya da g\xFCncelle"),
+          risk: external_exports.enum(["d\xFC\u015F\xFCk", "orta", "y\xFCksek"]).optional().describe("Risk tolerans\u0131"),
+          vade: external_exports.enum(["k\u0131sa", "orta", "uzun"]).optional().describe("Yat\u0131r\u0131m vadesi"),
+          sermaye_tl: external_exports.number().positive().optional().describe("Toplam yat\u0131r\u0131m sermayesi, TL"),
+          maks_pozisyon_yuzde: external_exports.number().min(1).max(100).optional().describe("Tek pozisyonun sermayeye oran\u0131 \xFCst s\u0131n\u0131r\u0131, y\xFCzde"),
           tercihler: external_exports.string().max(500).optional().describe("\xF6r. 'temett\xFC odakl\u0131, bankalardan uzak dur'")
         },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }

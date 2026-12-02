@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "borsa-zeka",
   "display_name": "Borsa Zekâ",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Borsa İstanbul (BIST) ve ABD hisseleri uzmanı: canlı veri, 16 teknik gösterge, tarayıcı, backtest, haberler ve kalıcı portföy.",
   "long_description": "Borsa Zekâ, Claude'a Borsa İstanbul için gerçek araçlar verir: canlı (≈15 dk gecikmeli) fiyatlar, 16 teknik gösterge ve -100..+100 bileşik skor, ~120 hisselik piyasa tarayıcı, ileriye bakmayan strateji backtest'i, hisse karşılaştırma ve korelasyon, KAP dahil Türkçe haberler, terminal grafiği. Sürüm 1.1'den itibaren ABD hisseleri de desteklenir (AAPL, NVDA…; S&P 500'e göre beta, ~60 hisselik ABD tarayıcısı, İngilizce haberler, USD pozisyonların TL'ye çevrildiği portföy). Ayrıca kalıcı portföy/izleme listesi/yatırımcı profili. Yatırım tavsiyesi değildir.",
   "author": {

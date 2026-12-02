@@ -12,7 +12,7 @@ import { areaChart, scoreBar, sparkline } from "./terminal-chart";
 import { DATA_DIR, load, update } from "./user-store";
 
 const WEB = (process.env.BORSA_WEB_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 
 export function createBorsaServer(opts: { remote?: boolean } = {}): McpServer {
 const server = new McpServer(
@@ -64,7 +64,7 @@ server.registerTool(
   {
     title: "Anlık fiyat",
     description: "Bir veya birden çok sembolün anlık (gecikmeli) fiyatı, günlük değişimi, hacmi, gün içi ve 52 haftalık aralığı.",
-    inputSchema: { semboller: z.array(sym).min(1).max(50) },
+    inputSchema: { semboller: z.array(sym).min(1).max(50).describe("1-50 sembol, ör. [\"THYAO\", \"AAPL\", \"USDTRY=X\"]") },
     annotations: RO,
   },
   run(async ({ semboller }: { semboller: string[] }) => {
@@ -118,8 +118,8 @@ server.registerTool(
     inputSchema: {
       sembol: sym,
       donem: z.enum(["1mo", "3mo", "6mo", "1y", "2y", "5y"]).optional().describe("Varsayılan 6mo"),
-      genislik: z.number().int().min(30).max(110).optional(),
-      yukseklik: z.number().int().min(6).max(24).optional(),
+      genislik: z.number().int().min(30).max(110).optional().describe("Grafik genişliği, karakter (varsayılan 72)"),
+      yukseklik: z.number().int().min(6).max(24).optional().describe("Grafik yüksekliği, satır (varsayılan 14)"),
       seviyeler: z.boolean().optional().describe("Destek/direnç çizgileri (varsayılan true)"),
     },
     annotations: RO,
@@ -150,8 +150,8 @@ server.registerTool(
     description: "OHLCV fiyat geçmişi (en fazla son 120 bar). Belirli tarihlerdeki hareketleri, formasyonları ya da gün içi seyri incelemek için.",
     inputSchema: {
       sembol: sym,
-      donem: z.enum(["5d", "1mo", "3mo", "6mo", "1y", "2y", "5y"]),
-      aralik: z.enum(["15m", "60m", "1d", "1wk", "1mo"]),
+      donem: z.enum(["5d", "1mo", "3mo", "6mo", "1y", "2y", "5y"]).describe("Geriye dönük süre"),
+      aralik: z.enum(["15m", "60m", "1d", "1wk", "1mo"]).describe("Bar aralığı; 15m/60m yalnız kısa dönemlerde (5d, 1mo)"),
     },
     annotations: RO,
   },
@@ -168,11 +168,11 @@ server.registerTool(
     inputSchema: {
       evren: z.enum(["bist30", "all", "abd"]).optional().describe("Varsayılan all (BIST); abd = ABD büyük şirketleri"),
       sirala: z.enum(SORTS).optional().describe("'-' öneki artan sıralama; varsayılan score (azalan)"),
-      sektor: z.string().optional(),
-      skor_en_az: z.number().optional(),
-      rsi_en_fazla: z.number().optional(),
-      rsi_en_az: z.number().optional(),
-      limit: z.number().int().min(1).max(40).optional(),
+      sektor: z.string().optional().describe("Sektör adı (açıklamadaki listeden), ör. Bankacılık ya da Teknoloji"),
+      skor_en_az: z.number().optional().describe("En düşük teknik skor (-100..100)"),
+      rsi_en_fazla: z.number().optional().describe("En yüksek RSI(14); aşırı satım için 30"),
+      rsi_en_az: z.number().optional().describe("En düşük RSI(14); aşırı alım için 70"),
+      limit: z.number().int().min(1).max(40).optional().describe("Döndürülecek hisse sayısı (varsayılan 15)"),
     },
     annotations: RO,
   },
@@ -226,8 +226,8 @@ server.registerTool(
     description: `Bir hissede strateji backtest'i (yalnız uzun pozisyon, sinyal kapanışta, işlem ertesi açılışta, %0,2 komisyon, Sharpe piyasanın risksiz faizi düşülerek: BIST TL, ABD USD). Stratejiler: ${STRATEGIES.map((s) => `${s.id} = ${s.name} [${s.params.map((p) => `${p.key}=${p.default}`).join(", ")}]`).join("; ")}.`,
     inputSchema: {
       sembol: sym,
-      strateji: z.enum(STRAT_IDS),
-      parametreler: z.record(z.string(), z.number()).optional(),
+      strateji: z.enum(STRAT_IDS).describe("Strateji kimliği (açıklamadaki listeden)"),
+      parametreler: z.record(z.string(), z.number()).optional().describe("Varsayılanları ezen parametreler, ör. { \"fast\": 10, \"slow\": 30 }"),
       donem: z.enum(["1y", "2y", "5y", "10y"]).optional().describe("Varsayılan 5y"),
       zarar_durdur: z.number().min(0).max(0.9).optional().describe("Oran: 0.08 = %8"),
       kar_al: z.number().min(0).max(10).optional().describe("Oran: 0.2 = %20"),
@@ -275,7 +275,7 @@ server.registerTool(
   {
     title: "Karşılaştır",
     description: "2-8 enstrümanı karşılaştırır: dönem getirisi, yıllık volatilite, maks. düşüş, getiri/risk ve günlük getiri korelasyon matrisi. Göreli güç, rakip kıyası ve çeşitlendirme için.",
-    inputSchema: { semboller: z.array(sym).min(2).max(8), donem: z.enum(["1mo", "3mo", "6mo", "1y", "2y", "5y"]).optional() },
+    inputSchema: { semboller: z.array(sym).min(2).max(8).describe("2-8 sembol"), donem: z.enum(["1mo", "3mo", "6mo", "1y", "2y", "5y"]).optional().describe("Varsayılan 1y") },
     annotations: RO,
   },
   run(async (a: { semboller: string[]; donem?: string }) => (await executeTool("compare_stocks", { symbols: a.semboller, range: a.donem }, {})) as Json),
@@ -286,7 +286,11 @@ server.registerTool(
   {
     title: "Haberler",
     description: "Haber başlıkları (son 60 gün, en yeni önce). BIST için Türkçe kaynaklar (KAP haberleri dahil), ABD hisseleri için İngilizce kaynaklar. Hisse kodu (THYAO, AAPL) ya da konu ('TCMB faiz kararı', 'Fed rate decision') ver; dil verilmezse kodun piyasasına göre seçilir. Ayrıntı gerekiyorsa başlığın bağlantısını WebFetch ile ya da WebSearch ile derinleştir.",
-    inputSchema: { sorgu: z.string().min(1).max(100), limit: z.number().int().min(1).max(20).optional(), dil: z.enum(["tr", "en"]).optional() },
+    inputSchema: {
+      sorgu: z.string().min(1).max(100).describe("Hisse kodu (THYAO, AAPL) ya da serbest konu"),
+      limit: z.number().int().min(1).max(20).optional().describe("Başlık sayısı (varsayılan 10)"),
+      dil: z.enum(["tr", "en"]).optional().describe("Haber dili; verilmezse kodun piyasasına göre"),
+    },
     annotations: RO,
   },
   run(async (a: { sorgu: string; limit?: number; dil?: "tr" | "en" }) => (await executeTool("get_news", { query: a.sorgu, limit: a.limit, language: a.dil }, {})) as Json),
@@ -299,7 +303,7 @@ server.registerTool(
     title: "Portföy analizi",
     description: "Kullanıcının kayıtlı portföyünü (ya da verilen pozisyonları) analiz eder; BIST ve ABD hisseleri birlikte olabilir (USD pozisyonlar güncel kurla TL'ye çevrilir): değer, K/Z, ağırlıklar, sektör dağılımı, her pozisyonun teknik skoru/betası/volatilitesi, portföy volatilitesi, beta, maks. düşüş, ortalama korelasyon.",
     inputSchema: {
-      pozisyonlar: z.array(z.object({ sembol: z.string(), adet: z.number().positive(), maliyet: z.number().positive().optional().describe("Birim maliyet, hissenin kendi para biriminde (ABD hissesi için USD)") })).optional().describe("Verilmezse kayıtlı portföy kullanılır"),
+      pozisyonlar: z.array(z.object({ sembol: z.string().describe("Hisse kodu"), adet: z.number().positive().describe("Pay adedi"), maliyet: z.number().positive().optional().describe("Birim maliyet, hissenin kendi para biriminde (ABD hissesi için USD)") })).optional().describe("Verilmezse kayıtlı portföy kullanılır"),
     },
     annotations: RO,
   },
@@ -323,11 +327,11 @@ server.registerTool(
     title: "Portföyü güncelle",
     description: "Kalıcı portföyü değiştirir (oturumlar arası saklanır). islem: 'ekle' (aynı hisse varsa ağırlıklı ortalama maliyetle birleştirir), 'cikar' (adet verilirse kısmi satış, verilmezse tamamı), 'ayarla' (adet/maliyeti doğrudan yaz), 'listele', 'temizle'. Maliyet hissenin kendi para birimindedir (ABD için USD); verilmezse güncel fiyat kullanılır. Kullanıcının açıkça istediği değişiklikleri yap.",
     inputSchema: {
-      islem: z.enum(["ekle", "cikar", "ayarla", "listele", "temizle"]),
-      sembol: z.string().optional(),
-      adet: z.number().positive().optional(),
-      maliyet: z.number().positive().optional(),
-      not: z.string().max(200).optional(),
+      islem: z.enum(["ekle", "cikar", "ayarla", "listele", "temizle"]).describe("Yapılacak işlem"),
+      sembol: z.string().optional().describe("Hisse kodu (listele/temizle dışında gerekli)"),
+      adet: z.number().positive().optional().describe("Pay adedi"),
+      maliyet: z.number().positive().optional().describe("Birim maliyet, hissenin kendi para biriminde"),
+      not: z.string().max(200).optional().describe("Pozisyona kısa not"),
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   },
@@ -376,7 +380,7 @@ server.registerTool(
   {
     title: "İzleme listesi",
     description: "Kalıcı izleme listesi. islem: 'listele' (güncel fiyat, günlük değişim ve teknik skorla), 'ekle', 'cikar'.",
-    inputSchema: { islem: z.enum(["listele", "ekle", "cikar"]), semboller: z.array(z.string()).optional() },
+    inputSchema: { islem: z.enum(["listele", "ekle", "cikar"]).describe("Yapılacak işlem"), semboller: z.array(z.string()).optional().describe("ekle/cikar için hisse kodları") },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   },
   run(async (a: { islem: string; semboller?: string[] }) => {
@@ -408,11 +412,11 @@ server.registerTool(
     title: "Yatırımcı profili",
     description: "Kullanıcının kalıcı yatırımcı profilini okur ya da günceller (risk toleransı, vade, sermaye, tek pozisyon üst sınırı, tercihler). Öneri ve pozisyon büyüklüğü hesaplarken bu profili dikkate al. Kullanıcı profil bilgisini söylediğinde kaydet.",
     inputSchema: {
-      islem: z.enum(["oku", "guncelle"]),
-      risk: z.enum(["düşük", "orta", "yüksek"]).optional(),
-      vade: z.enum(["kısa", "orta", "uzun"]).optional(),
-      sermaye_tl: z.number().positive().optional(),
-      maks_pozisyon_yuzde: z.number().min(1).max(100).optional(),
+      islem: z.enum(["oku", "guncelle"]).describe("Profili oku ya da güncelle"),
+      risk: z.enum(["düşük", "orta", "yüksek"]).optional().describe("Risk toleransı"),
+      vade: z.enum(["kısa", "orta", "uzun"]).optional().describe("Yatırım vadesi"),
+      sermaye_tl: z.number().positive().optional().describe("Toplam yatırım sermayesi, TL"),
+      maks_pozisyon_yuzde: z.number().min(1).max(100).optional().describe("Tek pozisyonun sermayeye oranı üst sınırı, yüzde"),
       tercihler: z.string().max(500).optional().describe("ör. 'temettü odaklı, bankalardan uzak dur'"),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

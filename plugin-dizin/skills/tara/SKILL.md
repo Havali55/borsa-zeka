@@ -1,6 +1,6 @@
 ---
 name: tara
-description: "Doğal dille BIST taraması — \"aşırı satımdaki bankalar\", \"hacimle kırılım yapan enerji hisseleri\", \"52 hafta zirvesine yakın güçlü trendler\" gibi istekleri tarama filtrelerine çevirir, sonuçları sıralar ve en iyi adayları kısaca doğrular."
+description: "Doğal dille BIST ya da ABD taraması — \"aşırı satımdaki bankalar\", \"hacimle kırılım yapan enerji hisseleri\", \"52 hafta zirvesine yakın güçlü trendler\" gibi istekleri tarama filtrelerine çevirir, sonuçları sıralar ve en iyi adayları kısaca doğrular."
 argument-hint: "<ne aradığını doğal dille yaz>"
 ---
 # Doğal dil taraması: $ARGUMENTS
@@ -13,6 +13,7 @@ Kullanıcının isteğini `piyasa_tarama` filtrelerine çevir ve sonuçları bir
 - güçlü / pozitif teknik → skor_en_az 15 (çok güçlü: 50)
 - sektör adı → sektor (tam listesi araç açıklamasında)
 - BIST 30 → evren bist30
+- ABD / Amerikan / S&P / Nasdaq hisseleri → evren abd (~60 büyük ABD şirketi; sektörler İngilizce değil Türkçe: Teknoloji, Yarı İletken, Finans, Sağlık…)
 - hacim artışı / patlaması → sirala volumeRatio, sonuçta vol_ratio ≥ 1.5 olanları tut
 - en çok yükselen/düşen (1A/3A/1Y) → sirala m1/-m1, m3/-m3, y1/-y1
 - zirveye yakın → sonuçta from_52w_high ≥ -3% olanları tut; güçlü trend → adx ≥ 25

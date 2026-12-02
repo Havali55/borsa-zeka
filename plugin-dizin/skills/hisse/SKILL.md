@@ -1,6 +1,6 @@
 ---
 name: hisse
-description: "Bir BIST hissesinin (ya da endeks/döviz/emtia) hızlı ama kapsamlı analizi — skor, trend, momentum, seviyeler, risk, temel veriler, son haberler ve terminal grafiği. Kullanıcı bir hisse kodu verip \"nasıl\", \"analiz et\", \"yorumla\" dediğinde kullan."
+description: "Bir BIST ya da ABD hissesinin (ya da endeks/döviz/emtia) hızlı ama kapsamlı analizi — skor, trend, momentum, seviyeler, risk, temel veriler, son haberler ve terminal grafiği. Kullanıcı bir hisse kodu verip \"nasıl\", \"analiz et\", \"yorumla\" dediğinde kullan."
 argument-hint: "<SEMBOL> [soru]"
 ---
 # Hisse analizi: $ARGUMENTS

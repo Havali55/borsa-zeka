@@ -1,6 +1,6 @@
 {
   "name": "borsa",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "description": "Borsa Zekâ: Claude'u Borsa İstanbul uzmanına dönüştürür — canlı BIST verisi, 16 teknik gösterge, bileşik teknik skor, piyasa tarayıcı, strateji testi, hisse karşılaştırma, Türkçe haberler ve dört uzman ajanlı yatırım komitesi. Yatırım tavsiyesi değildir.",
   "author": {
     "name": "Havali55",

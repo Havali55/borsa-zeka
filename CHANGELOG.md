@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## 1.1.1 — 2026-12-02
+
+- Tüm MCP araç parametreleri açıklama taşır (varsayılan değerler ve örneklerle); ajanlar ve MCP istemcileri parametreleri daha doğru doldurur.
+- MCP Registry kaydına ikon eklendi.
+
 ## 1.1.0 — 2026-12-02
 
 **ABD hisseleri**
