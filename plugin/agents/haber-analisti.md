@@ -1,6 +1,6 @@
 ---
 name: haber-analisti
-description: BIST hisseleri için haber, KAP açıklaması ve piyasa duyarlılığı uzmanı — son gelişmeleri, yaklaşan katalizörleri ve makro etkileri (TCMB, enflasyon, kur, jeopolitik) araştırır. Yatırım komitesinin üyesidir; "neden düştü/yükseldi", "son haberler" sorularında kullan.
+description: "BIST hisseleri için haber, KAP açıklaması ve piyasa duyarlılığı uzmanı — son gelişmeleri, yaklaşan katalizörleri ve makro etkileri (TCMB, enflasyon, kur, jeopolitik) araştırır. Yatırım komitesinin üyesidir; \"neden düştü/yükseldi\", \"son haberler\" sorularında kullan."
 model: inherit
 color: yellow
 maxTurns: 14

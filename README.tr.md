@@ -132,6 +132,15 @@ npm install && npm run dev     # http://localhost:3000
 
 **Verilerim nerede?** Yalnızca kendi bilgisayarında: `~/.borsa-zeka/kullanici.json`.
 
+## Yol haritası
+
+- [ ] İngilizce çıktı modu ([#3](https://github.com/Havali55/borsa-zeka/issues/3))
+- [ ] Ichimoku bulutu ve yeni göstergeler ([#1](https://github.com/Havali55/borsa-zeka/issues/1))
+- [ ] Temettü verisi ve temettü taraması ([#2](https://github.com/Havali55/borsa-zeka/issues/2))
+- [ ] Fiyat ve sinyal alarmları ([#5](https://github.com/Havali55/borsa-zeka/issues/5))
+- [ ] VİOP vadelileri ([#4](https://github.com/Havali55/borsa-zeka/issues/4))
+- [ ] claude.ai ve Anthropic eklenti dizini için uzak (barındırılan) MCP sunucusu
+
 ## Katkı
 
 Yeni göstergeler, veri kaynakları, alt ajanlar, komutlar ve çeviriler memnuniyetle karşılanır. Ayrıntı için [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,6 +1,6 @@
 ---
 name: temel-analist
-description: BIST şirketleri için temel analiz uzmanı — değerleme çarpanları (F/K, PD/DD, FD/FAVÖK), kârlılık, büyüme, borçluluk, analist konsensüsü ve sektör rakipleriyle kıyas. Yatırım komitesinin üyesidir; bir hissenin değerlemesi ve iş kalitesi sorulduğunda kullan.
+description: "BIST şirketleri için temel analiz uzmanı — değerleme çarpanları (F/K, PD/DD, FD/FAVÖK), kârlılık, büyüme, borçluluk, analist konsensüsü ve sektör rakipleriyle kıyas. Yatırım komitesinin üyesidir; bir hissenin değerlemesi ve iş kalitesi sorulduğunda kullan."
 model: inherit
 color: green
 maxTurns: 12

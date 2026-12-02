@@ -1,6 +1,6 @@
 ---
 name: risk-yoneticisi
-description: Yatırım komitesinin şeytanın avukatı — bir hisse için ayı tezini kurar, volatilite, düşüş, korelasyon, kur/makro ve likidite risklerini ölçer, pozisyon büyüklüğü ve stop önerir. Bir alım fikrinin "ne yanlış gidebilir" tarafı sorulduğunda ya da portföy riskinde kullan.
+description: "Yatırım komitesinin şeytanın avukatı — bir hisse için ayı tezini kurar, volatilite, düşüş, korelasyon, kur/makro ve likidite risklerini ölçer, pozisyon büyüklüğü ve stop önerir. Bir alım fikrinin \"ne yanlış gidebilir\" tarafı sorulduğunda ya da portföy riskinde kullan."
 model: inherit
 color: red
 maxTurns: 12

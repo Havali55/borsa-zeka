@@ -1,6 +1,6 @@
 ---
 name: karsilastir
-description: 2-8 BIST hissesini (ya da endeks/döviz/emtia) yan yana karşılaştırır — teknik skor, değerleme, getiri/risk, korelasyon — ve hangisinin hangi koşulda daha iyi aday olduğunu söyler. "X mi Y mi", "rakiplerle kıyasla" isteklerinde kullan.
+description: "2-8 BIST hissesini (ya da endeks/döviz/emtia) yan yana karşılaştırır — teknik skor, değerleme, getiri/risk, korelasyon — ve hangisinin hangi koşulda daha iyi aday olduğunu söyler. \"X mi Y mi\", \"rakiplerle kıyasla\" isteklerinde kullan."
 argument-hint: "<SEMBOL1> <SEMBOL2> [...]"
 ---
 # Karşılaştırma: $ARGUMENTS

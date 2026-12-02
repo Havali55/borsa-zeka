@@ -1,6 +1,6 @@
 ---
 name: profil
-description: Kullanıcının kalıcı yatırımcı profilini (risk toleransı, vade, sermaye, tek pozisyon sınırı, tercihler) oluşturur veya günceller; tüm analizler ve pozisyon büyüklüğü önerileri bu profile göre kişiselleşir.
+description: "Kullanıcının kalıcı yatırımcı profilini (risk toleransı, vade, sermaye, tek pozisyon sınırı, tercihler) oluşturur veya günceller; tüm analizler ve pozisyon büyüklüğü önerileri bu profile göre kişiselleşir."
 argument-hint: "[ör. 'orta risk, uzun vade, 500 bin TL']"
 disable-model-invocation: true
 ---

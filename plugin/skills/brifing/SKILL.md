@@ -1,6 +1,6 @@
 ---
 name: brifing
-description: Günlük BIST piyasa brifingi — endeksler, kur/emtia, piyasa genişliği, sektör rotasyonu, teknik olarak öne çıkan ve zayıflayan hisseler, gündemdeki haberler, kullanıcının portföyü ve izleme listesi. "Piyasa bugün nasıl", "sabah raporu", "brifing" isteklerinde kullan.
+description: "Günlük BIST piyasa brifingi — endeksler, kur/emtia, piyasa genişliği, sektör rotasyonu, teknik olarak öne çıkan ve zayıflayan hisseler, gündemdeki haberler, kullanıcının portföyü ve izleme listesi. \"Piyasa bugün nasıl\", \"sabah raporu\", \"brifing\" isteklerinde kullan."
 argument-hint: "[odak: ör. bankalar, portföyüm]"
 ---
 # Günlük piyasa brifingi $ARGUMENTS

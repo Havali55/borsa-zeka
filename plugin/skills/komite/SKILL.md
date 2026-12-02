@@ -1,7 +1,7 @@
 ---
 name: komite
-description: Bir BIST hissesi için çok ajanlı yatırım komitesi — teknik, temel, haber ve risk uzmanı alt ajanları paralel çalıştırır, görüşlerini tartıp güven düzeyli nihai karar ve işlem planı üretir. Kullanıcı bir hisse için derin araştırma, "alınır mı", "komite", "detaylı rapor" istediğinde kullan.
-argument-hint: <HİSSE KODU> [ek bağlam]
+description: "Bir BIST hissesi için çok ajanlı yatırım komitesi — teknik, temel, haber ve risk uzmanı alt ajanları paralel çalıştırır, görüşlerini tartıp güven düzeyli nihai karar ve işlem planı üretir. Kullanıcı bir hisse için derin araştırma, \"alınır mı\", \"komite\", \"detaylı rapor\" istediğinde kullan."
+argument-hint: "<HİSSE KODU> [ek bağlam]"
 ---
 # Yatırım Komitesi: $ARGUMENTS
 

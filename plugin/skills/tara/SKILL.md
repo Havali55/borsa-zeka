@@ -1,7 +1,7 @@
 ---
 name: tara
-description: Doğal dille BIST taraması — "aşırı satımdaki bankalar", "hacimle kırılım yapan enerji hisseleri", "52 hafta zirvesine yakın güçlü trendler" gibi istekleri tarama filtrelerine çevirir, sonuçları sıralar ve en iyi adayları kısaca doğrular.
-argument-hint: <ne aradığını doğal dille yaz>
+description: "Doğal dille BIST taraması — \"aşırı satımdaki bankalar\", \"hacimle kırılım yapan enerji hisseleri\", \"52 hafta zirvesine yakın güçlü trendler\" gibi istekleri tarama filtrelerine çevirir, sonuçları sıralar ve en iyi adayları kısaca doğrular."
+argument-hint: "<ne aradığını doğal dille yaz>"
 ---
 # Doğal dil taraması: $ARGUMENTS
 

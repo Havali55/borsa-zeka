@@ -136,6 +136,15 @@ Stock pages link back to Claude Code with copyable commands, and `hisse_analizi`
 
 **Where is my data stored?** Only on your machine: `~/.borsa-zeka/kullanici.json`.
 
+## Roadmap
+
+- [ ] English output mode ([#3](https://github.com/Havali55/borsa-zeka/issues/3))
+- [ ] Ichimoku Cloud and more indicators ([#1](https://github.com/Havali55/borsa-zeka/issues/1))
+- [ ] Dividend data and dividend screening ([#2](https://github.com/Havali55/borsa-zeka/issues/2))
+- [ ] Price and signal alerts ([#5](https://github.com/Havali55/borsa-zeka/issues/5))
+- [ ] VIOP futures ([#4](https://github.com/Havali55/borsa-zeka/issues/4))
+- [ ] Hosted (remote) MCP endpoint for claude.ai and the Anthropic plugin directory
+
 ## Contributing
 
 New indicators, data sources, subagents, commands and translations are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Development: `npm test` · `npm run mcp:build && node mcp/test-client.mjs` · `claude --plugin-dir ./plugin`.

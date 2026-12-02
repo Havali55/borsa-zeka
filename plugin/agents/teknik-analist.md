@@ -1,6 +1,6 @@
 ---
 name: teknik-analist
-description: BIST hisseleri için teknik analiz uzmanı — trend, momentum, hacim, destek/direnç ve hangi stratejinin bu hissede geçmişte işe yaradığı. Yatırım komitesinin üyesidir; bir hissenin teknik görünümü derinlemesine istendiğinde kullan.
+description: "BIST hisseleri için teknik analiz uzmanı — trend, momentum, hacim, destek/direnç ve hangi stratejinin bu hissede geçmişte işe yaradığı. Yatırım komitesinin üyesidir; bir hissenin teknik görünümü derinlemesine istendiğinde kullan."
 model: inherit
 color: cyan
 maxTurns: 12

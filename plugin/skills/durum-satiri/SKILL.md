@@ -1,6 +1,6 @@
 ---
 name: durum-satiri
-description: Claude Code'un alt satırına canlı BIST şeridini (BIST100, USD/TRY, EUR/TRY, ons altın, seans durumu, model ve bağlam kullanımı) kurar.
+description: "Claude Code'un alt satırına canlı BIST şeridini (BIST100, USD/TRY, EUR/TRY, ons altın, seans durumu, model ve bağlam kullanımı) kurar."
 disable-model-invocation: true
 ---
 # Canlı BIST durum satırını kur

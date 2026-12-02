@@ -1,7 +1,7 @@
 ---
 name: strateji
-description: Bir BIST hissesi için strateji laboratuvarı — tüm sistematik stratejileri geriye dönük test eder, en iyisinin parametrelerini dener, farklı dönemlerde tutarlılığını sınar ve aşırı uyum (overfitting) riskini dürüstçe değerlendirir.
-argument-hint: <SEMBOL> [strateji fikri]
+description: "Bir BIST hissesi için strateji laboratuvarı — tüm sistematik stratejileri geriye dönük test eder, en iyisinin parametrelerini dener, farklı dönemlerde tutarlılığını sınar ve aşırı uyum (overfitting) riskini dürüstçe değerlendirir."
+argument-hint: "<SEMBOL> [strateji fikri]"
 ---
 # Strateji laboratuvarı: $ARGUMENTS
 
